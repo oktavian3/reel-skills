@@ -1,0 +1,14 @@
+id: chalkboard
+title: "Chalkboard"
+family: paper-and-print
+frame: rendered      # preview.png is rendered by frame.js with one command
+motion: recipe       # tested = the author shipped a real video in this look; showcase = a motion test with sound is rendered in showcase/
+inferred_method: false  # true = how it is made was inferred from reference reels
+stack:
+  - "HyperFrames"
+  - "Canvas multi-pass strokes"
+cost: "free, local"
+inspired_by:
+  - "its-applied-ai: Chalkboard"
+  - "its-applied-ai.com/r/styles #39 \"Chalkboard\" (paper plane world)"
+license: MIT   # frame.js and this pack are original. Nothing from the sources is copied.

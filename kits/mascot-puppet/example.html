@@ -1,0 +1,40 @@
+<!doctype html>
+<meta charset="utf-8"><title>mascot-puppet example</title>
+<style>html,body{margin:0;background:#000}canvas{display:block}</style>
+<canvas id="c" width="720" height="1280"></canvas>
+<script src="puppet.js"></script>
+<script>
+// One sheet that shows the rig: the labelled skeleton on top, then four poses, then the three mouth shapes.
+const c = document.getElementById('c').getContext('2d');
+const P = Puppet;
+c.fillStyle = '#f3efe6'; c.fillRect(0, 0, 720, 1280);
+const text = (s, x, y, size, color, align = 'center', weight = 700) => { c.font = `${weight} ${size}px "Segoe UI", Arial, sans-serif`; c.fillStyle = color; c.textAlign = align; c.textBaseline = 'alphabetic'; c.fillText(s, x, y); };
+text('Bolt: a dummy rig', 360, 66, 40, '#1d2433');
+text('every pivot is a red dot, every pose is [raise, bend]', 360, 100, 20, '#667', 'center', 500);
+
+// big skeleton view, arm raised so the elbow bend is visible
+c.save(); c.translate(360, 530); c.scale(1.05, 1.05);
+P.draw(c, { armL: [30, 24], armR: [118, 52], headRot: -4, mouth: 1 }, { debug: true });
+c.restore();
+text('armL [30, 24]      armR [118, 52]      headRot -4', 360, 700, 22, '#ef233c', 'center', 600);
+
+// four poses
+const poses = [
+  ['idle', { armL: [8, 6], armR: [8, 6], breathe: 1 }],
+  ['point', { armL: [8, 6], armR: [82, -8], headRot: 6, mouth: 2 }],
+  ['wave', { armL: [8, 6], armR: [150, 28], headRot: -6, mouth: 1 }],
+  ['shrug', { armL: [42, 52], armR: [42, 52], nod: 6, headRot: 4, blink: 1 }],
+];
+poses.forEach(([name, p], i) => {
+  const x = 100 + i * 173;
+  c.save(); c.translate(x, 900); c.scale(0.43, 0.43); P.draw(c, p); c.restore();
+  text(name, x, 1030, 22, '#1d2433');
+});
+
+// mouth shapes, close-up of the head
+['closed', 'half', 'open'].forEach((n, i) => {
+  const x = 120 + i * 240;
+  c.save(); c.beginPath(); c.rect(x - 90, 1080, 180, 150); c.clip(); c.translate(x, 1160 + 250 * 0.62); c.scale(0.62, 0.62); P.draw(c, { mouth: i, armL: [0, 0], armR: [0, 0] }); c.restore();
+  text('mouth ' + i + ': ' + n, x, 1262, 20, '#667', 'center', 600);
+});
+</script>

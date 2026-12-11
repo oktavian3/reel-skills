@@ -1,0 +1,12 @@
+// Code live split: the result renders on top while the code that makes it types out underneath, a tiny mascot in the corner.
+FB.style((ctx, FB) => {
+  ctx.fillStyle = '#11131a'; ctx.fillRect(0, 0, 720, 1280);
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 720, 700); ctx.clip(); const sk = ctx.createLinearGradient(0, 0, 0, 700); sk.addColorStop(0, '#141b44'); sk.addColorStop(1, '#2b3a80'); ctx.fillStyle = sk; ctx.fillRect(0, 0, 720, 700); ctx.fillStyle = '#2f9e8f'; ctx.fillRect(0, 650, 720, 50); ctx.translate(205, 6); ctx.scale(.55, .55); FB.drawBase(ctx, { sky: null, stars: false, moonOn: false, groundOn: false, puff: '#e8eefc' }); ctx.restore();
+  ctx.fillStyle = '#0c0e14'; ctx.fillRect(0, 700, 720, 580); ctx.fillStyle = '#1c2030'; ctx.fillRect(0, 700, 720, 46);
+  for (const [i, c] of [[0, '#ff5f57'], [1, '#febc2e'], [2, '#28c840']]) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(30 + i * 26, 723, 8, 0, 7); ctx.fill(); }
+  FB.text(ctx, 'rocket.js', 150, 731, { size: 20, color: '#a9b1d6', family: '"Courier New", monospace', weight: 500 });
+  const L = [[['const ', '#bb9af7'], ['rocket', '#7dcfff'], [' = ', '#89ddff'], ['new ', '#bb9af7'], ['Rocket', '#e0af68'], ['({', '#89ddff']], [['  fuel: ', '#7dcfff'], ['100', '#ff9e64'], [',', '#89ddff']], [['  thrust: ', '#7dcfff'], ['7.6e6', '#ff9e64'], [',', '#89ddff']], [['});', '#89ddff']], [[' ', '#fff']], [['for ', '#bb9af7'], ['(let ', '#bb9af7'], ['t = ', '#7dcfff'], ['3', '#ff9e64'], ['; t > ', '#89ddff'], ['0', '#ff9e64'], ['; t--) {', '#89ddff']], [['  log', '#7aa2f7'], ['(t);', '#89ddff'], ['  // 3, 2, 1', '#565f89']], [['}', '#89ddff']], [[' ', '#fff']], [['rocket', '#7dcfff'], ['.', '#89ddff'], ['launch', '#7aa2f7'], ['();', '#89ddff'], [' // ▮', '#565f89']]];
+  L.forEach((segs, i) => { let x = 70; FB.text(ctx, String(i + 1), 40, 796 + i * 44, { size: 22, color: '#3b4261', family: '"Courier New", monospace', weight: 400, align: 'right' }); for (const [t, c] of segs) { ctx.font = '500 25px "Courier New", monospace'; FB.text(ctx, t, x, 796 + i * 44, { size: 25, color: c, family: '"Courier New", monospace', weight: 500 }); x += ctx.measureText(t).width; } });
+  ctx.fillStyle = '#c0caf5'; ctx.fillRect(560, 1200 - 8, 14, 28);
+  ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(640, 640, 40, 0, 7); ctx.fill(); ctx.strokeStyle = '#11131a'; ctx.lineWidth = 6; ctx.stroke(); ctx.fillStyle = '#11131a'; ctx.beginPath(); ctx.arc(626, 632, 6, 0, 7); ctx.arc(654, 632, 6, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(640, 648, 14, .1, Math.PI - .1); ctx.stroke();
+});

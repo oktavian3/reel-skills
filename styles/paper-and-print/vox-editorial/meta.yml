@@ -1,0 +1,16 @@
+id: vox-editorial
+title: "Vox editorial collage"
+family: paper-and-print
+frame: rendered      # preview.png is rendered by frame.js with one command
+motion: showcase       # tested = the author shipped a real video in this look; showcase = a motion test with sound is rendered in showcase/
+inferred_method: false  # true = how it is made was inferred from reference reels
+stack:
+  - "An image model for asset sheets (ChatGPT images, Nano Banana or any model that bakes text well)"
+  - "Python (Pillow, numpy, scipy) to cut the sheet apart"
+  - "Canvas 2D or HyperFrames for the motion"
+  - "ffmpeg"
+cost: "about one image generation per beat; the motion is free and local"
+inspired_by:
+  - "Alisa0808/vox-director: prompt guide and theme presets (link only, nothing copied)"
+  - "Vox-style paper-collage explainers (look reference)"
+license: MIT   # frame.js and this pack are original. Nothing from the sources is copied.

@@ -1,0 +1,12 @@
+id: ascii-art
+title: "ASCII art"
+family: pixel-dot-ascii
+frame: rendered      # preview.png is rendered by frame.js with one command
+motion: recipe       # tested = the author shipped a real video in this look; showcase = a motion test with sound is rendered in showcase/
+inferred_method: true  # true = how it is made was inferred from reference reels
+stack:
+  - "Canvas text, or video2ascii / glyphcast style tools"
+cost: "free, local"
+inspired_by:
+  - "glyphcast, video2ascii (link only)"
+license: MIT   # frame.js and this pack are original. Nothing from the sources is copied.

@@ -1,0 +1,13 @@
+id: cyber-hud
+title: "Cyber HUD"
+family: ui-type-abstract
+frame: rendered      # preview.png is rendered by frame.js with one command
+motion: recipe       # tested = the author shipped a real video in this look; showcase = a motion test with sound is rendered in showcase/
+inferred_method: false  # true = how it is made was inferred from reference reels
+stack:
+  - "HyperFrames"
+  - "Canvas or SVG"
+cost: "free, local"
+inspired_by:
+  - "mg-styles-15 cyber"
+license: MIT   # frame.js and this pack are original. Nothing from the sources is copied.

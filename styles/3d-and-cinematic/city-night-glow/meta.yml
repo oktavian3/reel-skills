@@ -1,0 +1,13 @@
+id: city-night-glow
+title: "City night glow"
+family: 3d-and-cinematic
+frame: rendered      # preview.png is rendered by frame.js with one command
+motion: recipe       # tested = the author shipped a real video in this look; showcase = a motion test with sound is rendered in showcase/
+inferred_method: false  # true = how it is made was inferred from reference reels
+stack:
+  - "Three.js or Blender"
+  - "bloom as a blurred additive pass"
+cost: "free, local"
+inspired_by:
+  - "its-applied-ai: Glow City"
+license: MIT   # frame.js and this pack are original. Nothing from the sources is copied.

@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>pixel-engine</title>
+<style>html,body{margin:0;background:#07090d;overflow:hidden}canvas{display:block;width:720px;height:1278px;image-rendering:pixelated}</style>
+</head><body><canvas id="c" width="240" height="426"></canvas>
+<script type="module">
+// Pixel cutaway explainer: "4 strokes, 1 bang". Built to the bar of the RX-7 rotary video the user supplied as the pixel reference:
+// a dark low-res render of a real mechanism with dithered steel shading and gas particles, a pixel-font HUD with a dark caption box
+// and orange bar, four corner tags with leader lines, a numbered stroke badge, a 1/32 -> 1X speed ruler, an RPM readout with a bar
+// meter and gear badge, X2 badges when the speed doubles, a ring of ticks that lights up with the revs, onomatopoeia, and sound
+// designed against the same timeline (valve clicks, the spark, the bang, an engine note that follows the RPM).
+// Engine room: pixelfx by Patch (MIT, vendored in kit/vendor/pixelfx): Painter + fonts, Particles (smoke, sparks), Lights, cartoon-pow.
+import { createFrame, clearFrame, createFx, composite, painterFor, Particles, Lights, P, PF, Rng, rand, clamp } from '../../kit/vendor/pixelfx/src/core/index.js';
+import * as powFx from '../../kit/vendor/pixelfx/src/fx/explosions/cartoon-pow.js';
+
+const W = 240, H = 426, DURATION = 14;
+const cv = document.getElementById('c'), ctx = cv.getContext('2d'), img = ctx.createImageData(W, H);
+const frame = createFrame(W, H);
+let T = frame.color;                                            // the layer the primitives write to
+
+// ---------------------------------------------------------------------------------------------------------- colour + raster helpers
+const rgb = (r, g, b) => ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
+const hx = (s) => { const n = parseInt(s.slice(1), 16); return rgb((n >> 16) & 255, (n >> 8) & 255, n & 255); };
+const unp = (c) => [c & 255, (c >>> 8) & 255, (c >>> 16) & 255];
+const mixC = (a, b, t) => { const A = unp(a), B = unp(b); return rgb(A[0] + (B[0] - A[0]) * t | 0, A[1] + (B[1] - A[1]) * t | 0, A[2] + (B[2] - A[2]) * t | 0); };
+const c01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
+const sm = (a, b, x) => { const u = c01((x - a) / (b - a)); return u * u * (3 - 2 * u); };
+const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+const bay = (x, y) => BAY[((y & 3) << 2) | (x & 3)] / 16 + 1 / 32;
+const sp = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < W && y < H) T[y * W + x] = c; };
+const rect = (x0, y0, x1, y1, c) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) sp(x, y, c); };   // x1,y1 exclusive
+const pick = (R, v, x, y) => { v = c01(v); const f = v * (R.length - 1), k = Math.min(R.length - 2, Math.floor(f)); return f - k > bay(x | 0, y | 0) ? R[k + 1] : R[k]; };
+const shade = (x0, y0, x1, y1, R, fn) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) sp(x, y, pick(R, fn(x, y), x, y)); };
+const hl = (u) => 0.1 + 0.9 * Math.exp(-(((u - 0.3) / 0.36) ** 2));          // a lit cylinder, light from the upper left
+const disc = (cx, cy, r, R, fn, mask) => { for (let y = Math.floor(cy - r); y <= Math.ceil(cy + r); y++) for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++) { const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy); if (d <= r && (!mask || mask(x, y))) sp(x, y, pick(R, fn(x - cx, y - cy, d / r), x, y)); } };
+const ramp = (a) => a.map(hx);
+const STEEL = ramp(['#0e1218', '#1a2029', '#2a323e', '#3d4757', '#566274', '#7a8699', '#a4aebf', '#d3dae6']);
+const PORC = ramp(['#8b8898', '#b9b6c6', '#e6e4ee', '#ffffff']);
+const ORG = ramp(['#6d2508', '#c24a10', '#ff7a1a', '#ffb347']);
+const GAS_IN = ramp(['#14283a', '#27506e', '#4f87ad', '#a9d3ee']);
+const GAS_CP = ramp(['#2a1a14', '#6a3a1c', '#b5642a', '#eaa35c']);
+const GAS_EX = ramp(['#15171c', '#31353d', '#585e69', '#8d939f']);
+const FIRE = ramp(['#3a0d06', '#a3200a', '#f2561d', '#ff9a2e', '#ffd04a', '#fff3a6', '#ffffff']);
+const BGR = ramp(['#06080b', '#0a0d12', '#10141b', '#171c25', '#1f2530']);
+const WHITE = hx('#f2f5fa'), DIM = hx('#7d8798'), INK = hx('#07090d'), ORANGE = hx('#ff8a2a'), BLUE = hx('#6cc6ff'), GREY = hx('#9aa4b3'), RED = hx('#ff4a3a');
+
+// ---------------------------------------------------------------------------------------------------------- timeline: crank angle as a pure function of t
+// theta 0 is top dead centre at the start of the intake stroke; one cycle is 720 degrees. Speed steps follow the ruler 1/32 .. 1X.
+const STEPS = [[9.6, 200], [10.0, 400], [10.4, 800], [10.8, 1600], [11.2, 3200]];
+const omega = (t) => { if (t < 2.4) return 300; let w = 100, prev = 100; for (const [ts, ww] of STEPS) { if (t < ts) break; const u = Math.min(1, (t - ts) / 0.14); w = prev + (ww - prev) * u * u * (3 - 2 * u); prev = ww; } return w; };
+const TS = 1 / 600, TH = new Float64Array(Math.ceil((DURATION + 0.5) / TS) + 2);
+for (let i = 1; i < TH.length; i++) TH[i] = TH[i - 1] + omega((i - 0.5) * TS) * TS;
+const theta = (t) => { const f = Math.max(0, t) / TS, i = Math.floor(f); return TH[i] + (TH[i + 1] - TH[i]) * (f - i); };
+const phiOf = (t) => ((theta(t) % 720) + 720) % 720;
+const rpmOf = (t) => (t < 9.6 ? 1000 + 36 * Math.sin(t * 3.1) : t < 13 ? 1000 + 5600 * sm(9.6, 13, t) ** 1.25 + 30 * Math.sin(t * 40) : 6600 + 650 * sm(13, 13.6, t) + 60 * Math.sin(t * 55));
+const speedIdx = (t) => (t < 9.6 ? 0 : t < 10.0 ? 1 : t < 10.4 ? 2 : t < 10.8 ? 3 : t < 11.2 ? 4 : 5);   // 1/32 1/16 1/8 1/4 1/2 1X
+const gearOf = (t) => (t < 10.0 ? '1ST' : t < 10.8 ? '2ND' : t < 11.8 ? '3RD' : '4TH');
+// moments of ignition (phi crossing 360)
+const BANGS = []; { let last = phiOf(0); for (let i = 1; i < DURATION / TS; i++) { const t = i * TS, p = phiOf(t); if (last < 360 && p >= 360) BANGS.push(t); last = p; } }
+
+// ---------------------------------------------------------------------------------------------------------- engine geometry
+const CX = 120, B0 = 94, B1 = 146, HEAD0 = 122, CHT = 164, CRK = [120, 283], CR = 22, CL = 60;
+const yPin = (phi) => { const a = ((phi % 360) * Math.PI) / 180; return CRK[1] - (CR * Math.cos(a) + Math.sqrt(CL * CL - (CR * Math.sin(a)) ** 2)); };
+const crankPt = (phi) => { const a = ((phi % 360) * Math.PI) / 180; return [CRK[0] + CR * Math.sin(a), CRK[1] - CR * Math.cos(a)]; };
+const intakeOpen = (p) => (p >= 690 ? sm(690, 720, p) : 1 - sm(172, 196, p));
+const exhaustOpen = (p) => (p < 100 ? 1 - sm(0, 16, p) : sm(522, 546, p));
+const IN_PATH = [[16, 134], [74, 134], [103, 134], [103, 166]], EX_PATH = [[137, 166], [137, 134], [188, 134], [188, 322], [214, 328]];
+const along = (path, s) => { let L = 0; const seg = []; for (let i = 1; i < path.length; i++) { const l = Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]); seg.push(l); L += l; } let d = s * L; for (let i = 0; i < seg.length; i++) { if (d <= seg[i]) { const u = d / seg[i]; return [path[i][0] + (path[i + 1][0] - path[i][0]) * u, path[i][1] + (path[i + 1][1] - path[i][1]) * u]; } d -= seg[i]; } return path[path.length - 1]; };
+
+// ---------------------------------------------------------------------------------------------------------- static layers (built once)
+const BG = new Uint32Array(W * H), ENG = new Uint32Array(W * H);
+function buildBg() {
+  T = BG;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const d = Math.hypot((x - 120) / 1.1, (y - 215) / 1.35), spot = Math.max(0, 1 - d / 170) ** 2;
+    let v = 0.18 + 0.2 * (y < 300 ? y / 300 : 1 - (y - 300) / 400) + 0.46 * spot;
+    if (y > 350) v += 0.05 + ((y - 350) % 7 === 0 ? 0.05 : 0);                 // floor with faint reflections
+    sp(x, y, pick(BGR, v, x, y));
+  }
+  rect(0, 349, W, 350, pick(BGR, 0.9, 0, 0));
+}
+function pipeH(x0, x1, y0, y1, R = STEEL, base = 0.45) { shade(x0, y0, x1, y1, R, (x, y) => base * 0.5 + base * hl((y - y0) / (y1 - y0))); }
+function pipeV(x0, x1, y0, y1, R = STEEL, base = 0.45) { shade(x0, y0, x1, y1, R, (x, y) => base * 0.5 + base * hl((x - x0) / (x1 - x0))); }
+function buildEngine() {
+  T = ENG;
+  // intake: filter box + pipe;  exhaust: manifold + pipe down the right side
+  pipeH(30, 76, 126, 142);
+  shade(10, 118, 32, 150, STEEL, (x, y) => 0.25 + 0.2 * ((x - 10) % 4 < 2 ? 1 : 0));
+  rect(10, 118, 32, 119, STEEL[6]); rect(10, 149, 32, 150, STEEL[2]);
+  pipeH(164, 196, 126, 142); pipeV(180, 196, 126, 332);
+  rect(196, 322, 216, 334, STEEL[1]); pipeH(196, 218, 322, 334);
+  for (const y of [150, 190, 230, 270, 310]) rect(178, y, 198, y + 3, STEEL[6]);
+  // crankcase shell + cavity
+  shade(62, 252, 178, 338, STEEL, (x, y) => 0.18 + 0.4 * hl((x - 62) / 116) * (y < 330 ? 1 : 0.6));
+  disc(120, 285, 49, [STEEL[0], STEEL[1]], (dx, dy, r) => 0.1 + 0.5 * r ** 3);
+  rect(94, 252, 146, 262, STEEL[0]);
+  // oil sump
+  for (let x = 84; x < 157; x++) for (let y = 322; y < 330; y++) if (Math.hypot(x - 120, (y - 285) * 1.1) < 52) sp(x, y, pick([hx('#2a1b0c'), hx('#5c3d14')], 0.35 + (y - 322) * 0.07, x, y));
+  // cylinder block: bore back wall, walls, cooling fins
+  shade(B0, CHT, B1, 262, STEEL, (x, y) => 0.1 + 0.16 * (1 - Math.abs((x - 120) / 26)) + 0.04 * ((y >> 2) & 1));
+  shade(80, CHT, B0, 262, STEEL, (x) => 0.42 + 0.4 * hl((x - 80) / 14));
+  shade(B1, CHT, 160, 262, STEEL, (x) => 0.3 + 0.35 * hl((x - B1) / 14));
+  rect(B0 - 1, CHT, B0, 262, STEEL[7]); rect(B1, CHT, B1 + 1, 262, STEEL[6]);          // bright cut edges
+  for (let y = 170; y < 252; y += 6) { shade(66, y, 80, y + 3, STEEL, (x) => 0.4 + 0.5 * hl((x - 66) / 14)); rect(66, y + 3, 80, y + 5, STEEL[1]); shade(160, y, 174, y + 3, STEEL, (x) => 0.3 + 0.45 * hl((x - 160) / 14)); rect(160, y + 3, 174, y + 5, STEEL[1]); }
+  // head: body, ports, cover, bolts
+  shade(74, HEAD0, 166, CHT, STEEL, (x, y) => 0.32 + 0.5 * hl((x - 74) / 92) - (y - HEAD0) * 0.004);
+  shade(70, 112, 170, 124, STEEL, (x) => 0.45 + 0.45 * hl((x - 70) / 100));
+  rect(70, 112, 170, 113, STEEL[7]); rect(70, 123, 170, 124, STEEL[2]);
+  for (const bx of [78, 162]) { disc(bx, 118, 2.4, STEEL, (dx, dy, r) => 0.7 - r * 0.5); sp(bx - 1, 117, STEEL[7]); }
+  pipeV(99, 107, 128, CHT, [STEEL[0], STEEL[2]], 0.3); rect(74, 128, 107, 140, STEEL[0]); rect(74, 128, 107, 129, STEEL[3]);
+  pipeV(133, 141, 128, CHT, [STEEL[0], STEEL[2]], 0.3); rect(133, 128, 166, 140, STEEL[0]); rect(133, 128, 166, 129, STEEL[3]);
+  rect(94, CHT - 1, 146, CHT, STEEL[6]);                                                  // underside of the head
+  // spark plug
+  shade(118, 103, 122, 111, STEEL, (x) => 0.2 + 0.5 * ((x - 118) / 4));
+  shade(116, 111, 124, 127, PORC, (x) => 0.2 + 0.85 * hl((x - 116) / 8));
+  for (const y of [114, 118, 122]) rect(116, y, 124, y + 1, PORC[0]);
+  shade(113, 127, 127, 133, STEEL, (x) => 0.3 + 0.6 * hl((x - 113) / 14));
+  shade(117, 133, 123, CHT + 3, STEEL, (x, y) => 0.3 + 0.5 * hl((x - 117) / 6) - ((y & 1) ? 0.12 : 0));
+  rect(119, CHT + 3, 121, CHT + 5, STEEL[7]); rect(121, CHT + 4, 125, CHT + 5, STEEL[5]);
+  // stand
+  shade(60, 338, 180, 346, STEEL, (x) => 0.2 + 0.5 * hl((x - 60) / 120)); rect(60, 338, 180, 339, STEEL[6]);
+  for (const bx of [66, 174]) disc(bx, 342, 1.6, STEEL, (dx, dy, r) => 0.8 - r * 0.5);
+}
+
+// ---------------------------------------------------------------------------------------------------------- simulation (particles + lights), restarted when t rewinds
+const STEP = 1 / 30;
+let S = null;
+function reset() {
+  S = { T: 0, ps: new Particles({ rng: new Rng(5), sparks: ['#ffffff', '#fff3a6', '#ffc23d', '#ff8a2a'] }), lights: new Lights(), R: new Rng(9), pows: [], powIdx: 0, heat: 0, flame: 0 };
+}
+function step() {
+  const t = S.T, R = S.R, ph = phiOf(t), w = omega(t), ex = exhaustOpen(ph);
+  const fl = ph >= 358 && ph < 520 ? 1 - sm(380, 520, ph) * 0.9 : 0;
+  S.flame = fl; S.heat = Math.max(S.heat * 0.97, fl * 0.9);
+  if (fl > 0.05) S.lights.add(120, 205, 52, '#ff9a3c', 0.5 * fl, 0.1);
+  if (ex > 0.3 && w < 5000) { const n = w < 400 ? (S.T * 30 % 3 < 1 ? 1 : 0) : 1; for (let i = 0; i < n; i++) S.ps.spawn(P.SMOKE, 216, 326, R.range(12, 30), R.range(-26, -10), R.range(0.9, 1.7), 0, R.range(1.4, 2.6), 0, PF.BIG); }
+  if (ex > 0.3 && w >= 800 && R.next() < 0.7) for (let i = 0; i < 2; i++) S.ps.spawn(P.SPARK, 216, 327, R.range(20, 90), R.range(-60, 6), R.range(0.2, 0.5));
+  while (S.powIdx < BANGS.length && BANGS[S.powIdx] < 10.4 && t >= BANGS[S.powIdx] - 1e-6) { S.pows.push(createFx(powFx, { x: S.powIdx === 0 ? 176 : 58, y: S.powIdx === 0 ? 300 : 262, text: 'BANG!', seed: 3 + S.powIdx })); S.powIdx++; }
+  for (const f of S.pows) if (!f.done()) f.update(STEP);
+  S.ps.update(STEP); S.lights.update(STEP); S.T += STEP;
+}
+
+// ---------------------------------------------------------------------------------------------------------- dynamic engine parts
+const noiseAt = (x, y, k) => rand(x, y, k);
+function drawGas(t, ph, crownTop) {
+  const y0 = CHT + 1, y1 = Math.floor(crownTop), x0 = B0 + 1, x1 = B1, h = y1 - y0; if (h < 2) return;
+  const fk = Math.floor(t * 15);
+  let R, d, mixK = 0;
+  if (ph < 180) { R = GAS_IN; d = 0.14 + 0.5 * (ph / 180); }
+  else if (ph < 360) { const k = (ph - 180) / 180; R = GAS_IN; d = 0.62 + 0.34 * k; mixK = k; }
+  else if (ph < 540) { R = GAS_EX; d = 0.5; }
+  else { R = GAS_EX; d = 0.6 * (1 - (ph - 540) / 180) + 0.06; }
+  const burn = ph >= 358 && ph < 540, heat = burn ? 1 - sm(372, 505, ph) * 0.88 : 0, front = 74 * c01((ph - 358) / 15), ash = sm(470, 540, ph);
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    const n = noiseAt(x, y, fk), n2 = noiseAt(x + 7, y + 3, fk + 11);
+    if (burn) {
+      const dd = Math.hypot(x - 122, (y - 166) * 0.85), inside = dd < front;
+      if (inside) { const tmp = (1 - dd / 90) * 0.5 + heat * 0.55 + (n - 0.5) * 0.34; if (n2 < ash * 0.9) { if (n < 0.55) sp(x, y, pick(GAS_EX, 0.25 + n * 0.8, x, y)); } else sp(x, y, pick(FIRE, tmp * heat + 0.1 * (1 - ash), x, y)); }
+      else if (n < 0.9) sp(x, y, pick(GAS_CP, 0.3 + n * 0.5, x, y));
+    } else if (n < d) sp(x, y, pick(mixK > 0 && n2 < mixK * 1.15 ? GAS_CP : R, 0.18 + n2 * 0.5 + mixK * 0.2, x, y));
+  }
+  // bubbles ride on top, packed tighter as the chamber closes
+  if (!burn || ph > 500) {
+    const cnt = ph < 180 ? Math.floor(36 * (0.25 + 0.75 * ph / 180)) : ph < 540 ? 36 : Math.floor(36 * (1 - (ph - 540) / 180)), col = ph >= 540 ? GAS_EX : ph >= 290 ? GAS_CP : GAS_IN;
+    for (let i = 0; i < Math.min(36, cnt); i++) {
+      const bx = x0 + 3 + (0.5 + 0.5 * Math.sin(i * 12.9898)) * (x1 - x0 - 6) + 2 * Math.sin(t * 1.9 + i), by = y0 + 2 + (0.5 + 0.5 * Math.sin(i * 78.233 + 1)) * Math.max(1, h - 4) + 1.4 * Math.cos(t * 1.4 + i * 1.7);
+      if (by >= y1 - 1) continue; const big = i % 3 === 0; sp(bx, by, col[3]); sp(bx + 1, by, col[2]); if (big) { sp(bx, by + 1, col[2]); sp(bx + 1, by + 1, col[1]); }
+    }
+  }
+}
+function drawFlow(t, ph) {
+  const inO = intakeOpen(ph), exO = exhaustOpen(ph);
+  if (inO > 0.2) for (let i = 0; i < 12; i++) { const s = (i / 12 + (ph >= 690 ? (ph - 720) / 180 : ph / 180) * 1.6 + 8) % 1, [x, y] = along(IN_PATH, s); sp(x, y, GAS_IN[3]); sp(x + 1, y, GAS_IN[2]); if (i % 2) { sp(x, y + 1, GAS_IN[2]); } }
+  if (exO > 0.2) for (let i = 0; i < 14; i++) { const s = (i / 14 + (ph < 100 ? (ph + 180) / 180 : (ph - 540) / 180) * 1.5 + 8) % 1, [x, y] = along(EX_PATH, s); sp(x, y, GAS_EX[3]); sp(x + 1, y, GAS_EX[2]); sp(x, y + 1, GAS_EX[2]); }
+}
+function drawValve(cx, open, mask) {
+  const dy = Math.round(open * 6), ytop = 110, yh = CHT - 1 + dy;
+  rect(cx - 4, ytop - 3, cx + 5, ytop, STEEL[6]); rect(cx - 4, ytop, cx + 5, ytop + 1, STEEL[3]);     // cap
+  for (let y = ytop + 1 - Math.round(open * 3); y < 124; y += 2) { rect(cx - 5, y, cx + 6, y + 1, STEEL[5]); rect(cx - 5, y + 1, cx + 6, y + 2, STEEL[1]); }   // spring
+  rect(cx - 1, 124, cx + 1, yh, STEEL[7]);                                                              // stem
+  shade(cx - 7, yh, cx + 8, yh + 3, STEEL, (x, y) => 0.5 + 0.5 * hl((x - cx + 7) / 15) - (y - yh) * 0.1);
+  if (open > 0.3) rect(cx - 6, yh + 3, cx + 7, yh + 4, STEEL[2]);
+}
+function drawPiston(yp, mask) {
+  const top = Math.round(yp - 16), x0 = 96, x1 = 144, ok = (x, y) => !mask || mask(x, y);
+  for (let y = top; y < top + 27; y++) for (let x = x0; x < x1; x++) { if (!ok(x, y)) continue; const u = (x - x0) / (x1 - x0); let v = 0.36 + 0.5 * hl(u); if (y === top) v = 0.95; else if (y === top + 1) v = 0.8; else if (y === top + 3 || y === top + 6 || y === top + 9) v = 0.06; else if (y > top + 12) v *= 0.78; if (y > Math.round(yp) + 5 && x > x0 + 9 && x < x1 - 9) { sp(x, y, STEEL[0]); continue; } sp(x, y, pick(STEEL, v, x, y)); }
+  if (ok(120, yp)) { disc(120, yp, 4.2, STEEL, (dx, dy, r) => 0.2 + 0.7 * (1 - Math.hypot(dx + 1.2, dy + 1.2) / 4.5)); }
+}
+function drawRod(phi, mask) {
+  const yp = yPin(phi), [px, py] = crankPt(phi), dx = px - 120, dy = py - yp, len = Math.hypot(dx, dy), nx = -dy / len, ny = dx / len, n = Math.ceil(len * 2);
+  for (let i = 0; i <= n; i++) { const cx = 120 + dx * i / n, cy = yp + dy * i / n; for (let o = -3; o <= 3; o++) { const x = Math.round(cx + nx * o), y = Math.round(cy + ny * o); if (mask && !mask(x, y)) continue; sp(x, y, pick(STEEL, 0.22 + 0.62 * hl((o + 3) / 6.5), x, y)); } }
+  disc(px, py, 7.5, STEEL, (ddx, ddy, r) => 0.25 + 0.6 * hl((ddx + 7.5) / 15) * (1 - r * 0.3), mask);
+  disc(px, py, 2.6, STEEL, (ddx, ddy, r) => 0.1 + r * 0.2, mask);
+}
+function drawCrank(phi, ghost) {
+  disc(CRK[0], CRK[1], 31, STEEL, (dx, dy, r) => 0.2 + 0.28 * (1 - Math.hypot(dx + 10, dy + 10) / 42) + 0.12 * r);
+  for (let a = 0; a < 360; a += 30) { const r = a * Math.PI / 180; sp(CRK[0] + Math.sin(r) * 28, CRK[1] - Math.cos(r) * 28, STEEL[5]); }
+  const a0 = ((phi % 360) + 180) * Math.PI / 180;
+  const sector = (off, mask) => { for (let y = CRK[1] - 31; y <= CRK[1] + 31; y++) for (let x = CRK[0] - 31; x <= CRK[0] + 31; x++) { const dx = x - CRK[0], dy = y - CRK[1], r = Math.hypot(dx, dy); if (r < 10 || r > 29) continue; let da = Math.atan2(dx, -dy) - (a0 + off); da = Math.atan2(Math.sin(da), Math.cos(da)); if (Math.abs(da) < 1.0 && (!mask || mask(x, y))) sp(x, y, pick(STEEL, 0.4 + 0.28 * hl(((x - CRK[0]) + 31) / 62) + (Math.abs(da) > 0.9 ? 0.16 : 0), x, y)); } };
+  if (!ghost) sector(0); else { sector(0, (x, y) => ((x + y) & 1) === 0); sector(-0.5, (x, y) => ((x & 1) === 0 && (y & 1) === 0)); sector(0.5, (x, y) => ((x & 1) === 1 && (y & 1) === 1)); }
+  disc(CRK[0], CRK[1], 8, STEEL, (dx, dy, r) => 0.35 + 0.6 * (1 - Math.hypot(dx + 2, dy + 2) / 9));
+  disc(CRK[0], CRK[1], 2.4, STEEL, () => 0.05);
+}
+
+// ---------------------------------------------------------------------------------------------------------- HUD
+const tag = (p, s, x, y, col, on, align = 'left') => { const w = p.measure(s, { font: 'big' })[0] + 8, x0 = align === 'right' ? x - w : x; p.rect(x0, y, w, 11, INK, on ? 0.92 : 0.6); p.rect(x0, y, 2, 11, col, on ? 1 : 0.5); if (on) { p.rect(x0, y, w, 1, col, 0.9); p.rect(x0, y + 10, w, 1, col, 0.9); p.rect(x0 + w - 1, y, 1, 11, col, 0.9); } p.text(s, x0 + 5, y + 2, on ? WHITE : DIM, { font: 'big' }); return [x0, w]; };
+const lead = (p, x0, y0, x1, y1, col) => { p.line(x0, y0, x1, y1, col, 0.85); p.rect(x1 - 1, y1 - 1, 3, 3, col, 1); p.rect(x1, y1, 1, 1, INK, 1); };
+function caption(p, l1, l2, a = 1) { p.rect(8, 26, 224, 26, INK, 0.84 * a); p.rect(8, 26, 2, 26, ORANGE, a); p.text(l1, 16, 30, WHITE, { font: 'big', a }); p.text(l2, 16, 41, ORANGE, { font: 'big', a }); }
+function ruler(p, t) {
+  const labels = ['1/32', '1/16', '1/8', '1/4', '1/2', '1X'], act = speedIdx(t);
+  p.rect(10, 379, 220, 1, hx('#3a4352'), 1);
+  labels.forEach((s, i) => { const x = 14 + i * 40; p.rect(x + 6, 377, 1, 5, hx('#3a4352'), 1); if (i === act) { p.text(s, x, 365, WHITE, { font: 'big' }); p.rect(x - 2, 378, 20, 3, ORANGE, 1); } else p.text(s, x, 367, hx('#667286'), { font: 'mini' }); });
+  const rpm = rpmOf(t), n = 60, lit = Math.floor(c01(rpm / 7500) * n);
+  p.text(String(Math.round(rpm / 10) * 10) + ' RPM', 10, 390, rpm > 6400 ? RED : WHITE, { font: 'big' });
+  for (let i = 0; i < n; i++) p.rect(76 + i * 2, 391, 1, 7, i < lit ? (i > 48 ? RED : i > 36 ? ORANGE : WHITE) : hx('#262d39'), 1);
+  const g = gearOf(t), gw = p.measure(g, { font: 'big' })[0] + 6; p.rect(230 - gw, 389, gw, 11, ORANGE, 1); p.text(g, 233 - gw, 391, INK, { font: 'big' });
+}
+function hud(p, t, ph) {
+  p.text('REEL-SKILLS', 8, 8, WHITE, { font: 'big' }); p.text('PIXEL STYLE', 232, 9, DIM, { font: 'mini', align: 'right' });
+  const slow = t >= 2.4 && t < 9.6, stroke = Math.floor(ph / 180);
+  if (t < 2.5) {                                                  // title card
+    const u = c01((2.5 - t) < 0.3 ? (2.5 - t) / 0.3 : 1), a = u, n1 = Math.floor(Math.max(0, t - 0.25) * 22), n2 = Math.floor(Math.max(0, t - 0.8) * 22), sh = 0;
+    if (n1 > 0) p.text('4 STROKES'.slice(0, n1), 120, 50, WHITE, { font: 'big', scale: 2, align: 'center', outline: INK, a });
+    if (n2 > 0) p.text('1 BANG.'.slice(0, n2), 120, 72, ORANGE, { font: 'big', scale: 2, align: 'center', outline: INK, a });
+    if (t > 1.3) { p.text('HOW AN ENGINE BREATHES', 120, 98, WHITE, { font: 'big', align: 'center', a }); p.rect(34, 108, 172, 1, ORANGE, a); }
+    return;
+  }
+  const cap = slow ? [['1 INTAKE: THE PISTON DROPS', 'AND SUCKS AIR + FUEL IN'], ['2 COMPRESSION: IT RISES', 'AND SQUEEZES THE MIX TIGHT'], ['3 POWER: A SPARK, THEN BANG', 'THE BLAST SHOVES IT DOWN'], ['4 EXHAUST: IT RISES AGAIN', 'AND BLOWS THE SMOKE OUT']][stroke]
+    : t < 11.2 ? ['SAME 4 STEPS. NOW FASTER:', 'EVERY STEP IS DOUBLED'] : t < 13.0 ? ['AT 6000 RPM IT GOES:', '50 BANGS EVERY SECOND'] : ['NO MAGIC. JUST 4 STEPS,', 'REPEATED. AGAIN AND AGAIN.'];
+  caption(p, cap[0], cap[1], c01((t - 2.5) * 6));
+  if (t < 11.2) {                                                  // four corner tags + leader to the part
+    const on = slow ? stroke : -1, cr = yPin(ph) - 16;
+    const [sx, sw] = tag(p, 'SUCK', 6, 96, BLUE, on === 0); const [qx, qw] = tag(p, 'SQUEEZE', 6, 236, WHITE, on === 1);
+    const [bx, bw] = tag(p, 'BANG', 234, 236, ORANGE, on === 2, 'right'); const [ex2, ew] = tag(p, 'BLOW', 234, 96, GREY, on === 3, 'right');
+    if (on === 0) lead(p, sx + sw, 101, 103, 150, BLUE); if (on === 1) lead(p, qx + qw, 241, 99, Math.round(cr + 3), WHITE);
+    if (on === 2) lead(p, bx, 241, 122, 170, ORANGE); if (on === 3) lead(p, ex2, 101, 137, 150, GREY);
+    if (slow) { const nm = ['INTAKE', 'COMPRESSION', 'POWER', 'EXHAUST'][stroke]; p.rect(150, 349, 14, 14, ORANGE, 1); p.text(String(stroke + 1), 154, 352, INK, { font: 'big' }); p.text(nm, 168, 352, WHITE, { font: 'big' }); }
+  }
+  ruler(p, t);
+  for (const [ts] of STEPS) if (t >= ts && t < ts + 0.55) { const k = (t - ts) / 0.55; p.text('X2', 232, 56 + Math.floor(k * 3), ORANGE, { font: 'big', scale: 2, align: 'right', outline: INK, a: 1 - k * k }); }
+  for (const [tb, txt, x, y] of [[11.55, 'BRAP', 150, 270], [12.15, 'BRAP!', 40, 300], [12.8, 'BRAP', 160, 214], [13.35, 'BRAP!!', 36, 250]]) if (t >= tb && t < tb + 0.4) p.text(txt, x, y - Math.floor((t - tb) * 12), WHITE, { font: 'big', scale: 2, outline: INK });
+}
+
+// ---------------------------------------------------------------------------------------------------------- frame
+const ghostMask = [null, (x, y) => ((x + y) & 1) === 0, (x, y) => ((x & 1) === 0 && (y & 1) === 0)];
+function draw(t) {
+  const ph = phiOf(t), w = omega(t), yp = yPin(ph), fast = w > 900, shake = (S.flame > 0.4 && w > 1000) || BANGS.some((b) => t >= b && t < b + 0.14) ? 1 : 0;
+  clearFrame(frame); T = frame.color; T.set(BG);
+  // ring of ticks around the engine that lights with the revs
+  const rpm = rpmOf(t), lit = Math.floor(c01((rpm - 900) / 6400) * 21);
+  for (let i = 0; i < 21; i++) { const a = (-75 + i * 7.5) * Math.PI / 180, long = i % 3 === 0, r0 = 111, r1 = long ? 119 : 116, col = i < lit ? (i > 15 ? hx('#ff4a3a') : ORG[2]) : hx('#2c3647'); for (let r = r0; r <= r1; r += 0.5) sp(120 + Math.sin(a) * r, 214 - Math.cos(a) * r, col); }
+  for (let i = 0; i < T.length; i++) if (ENG[i]) T[i] = ENG[i];
+  const p = painterFor(frame); p.place(0, 0);
+  // working parts: ghosts first (checker-dither motion blur), then the sharp frame
+  if (fast) { const n = w > 2000 ? 2 : 1; for (let k = n; k >= 1; k--) { const pp = ph - k * (w / 30) * 0.34; drawRod(pp, ghostMask[k]); drawPiston(yPin(pp), ghostMask[k]); } }
+  drawCrank(ph, w > 1500);
+  drawGas(t, ph, yp - 16);
+  drawFlow(t, ph);
+  drawRod(ph); drawPiston(yp);
+  drawValve(103, intakeOpen(ph)); drawValve(137, exhaustOpen(ph));
+  // spark: a bright gap at the plug tip for a few degrees
+  if (ph >= 355 && ph < 372) { const k = 1 - (ph - 355) / 17; sp(120, 167, WHITE); sp(121, 168, WHITE); sp(122, 167, FIRE[6]); sp(123, 168, FIRE[5]); p.glow(122, 167, 12 + 10 * k, hx('#9fd0ff'), 0.9 * k); }
+  // glow: the burn lights the walls, the head and the pipe stay warm
+  if (S.flame > 0.02) p.glow(120, 205, 56, hx('#ff8a2a'), 0.42 * S.flame);
+  if (S.heat > 0.05) { p.glow(120, 140, 34, hx('#ff6a1a'), 0.14 * S.heat); p.glowLine(188, 150, 188, 320, 9, hx('#ff5a14'), 0.2 * S.heat); }
+  p.place(0, 0); S.ps.draw(p, 'back'); S.ps.draw(p, 'front'); S.lights.draw(p);
+  for (const f of S.pows) if (!f.done()) f.draw(frame);
+  const hp = painterFor(frame); hp.place(0, 0); hud(hp, t, ph);
+  // end card dip
+  if (t > 13.3) { const k = 1 - sm(13.3, 13.9, t) * 0.62; for (let i = 0; i < T.length; i++) { const c = T[i]; if (c) T[i] = rgb(Math.round((c & 255) * k), Math.round(((c >>> 8) & 255) * k), Math.round(((c >>> 16) & 255) * k)); } if (t > 13.5) { hp.text('REEL-SKILLS', 120, 176, WHITE, { font: 'big', scale: 2, align: 'center', outline: INK }); hp.text('PIXEL STYLE', 120, 196, ORANGE, { font: 'big', align: 'center' }); } }
+  composite(frame, img.data, INK);
+  const ox = shake ? Math.floor(rand(Math.floor(t * 30), 4, 4) * 3) - 1 : 0, oy = shake ? Math.floor(rand(Math.floor(t * 30), 5, 5) * 3) - 1 : 0;
+  ctx.putImageData(img, ox, oy);
+}
+
+// ---------------------------------------------------------------------------------------------------------- sound, designed on the same timeline
+const cues = [];
+const C = (c) => cues.push(c);
+C({ k: 'music', from: 0, to: DURATION, style: 'pulse', bpm: 104, root: 43, vol: 0.3 });
+C({ t: 0.05, k: 'riser', dur: 2.3, vol: 0.55 }); C({ t: 2.4, k: 'boom', size: 0.7, vol: 0.8 });
+for (let i = 0; i < 9; i++) C({ t: 0.25 + i * 0.045, k: 'blip', f: 760 + i * 28, dur: 0.045, vol: 0.2 });
+for (let i = 0; i < 7; i++) C({ t: 0.8 + i * 0.045, k: 'blip', f: 540 + i * 28, dur: 0.045, vol: 0.2 });
+C({ t: 1.35, k: 'swish', dur: 0.3, up: true, vol: 0.5 });
+for (let i = 0; i < 4; i++) { const ts = 2.4 + i * 1.8; C({ t: ts, k: 'blip', f: 880, dur: 0.06, vol: 0.4 }); C({ t: ts + 0.04, k: 'swish', dur: 0.2, up: i % 2 === 0, vol: 0.3 }); }
+C({ t: 2.42, k: 'snap', pitch: 0.55, vol: 0.9 }); C({ t: 4.2, k: 'snap', pitch: 0.5, vol: 0.9 });              // intake valve opens, closes
+C({ t: 2.5, k: 'whoosh', dur: 1.5, up: false, vol: 0.22, pan: -0.4 });
+C({ t: 4.25, k: 'riser', dur: 1.6, vol: 0.32 });                                                          // compression building
+C({ t: 5.95, k: 'tick', vol: 1 }); C({ t: 6.0, k: 'boom', size: 1, vol: 1 }); C({ t: 6.02, k: 'pop', vol: 0.8 }); C({ t: 6.1, k: 'fire', dur: 0.9, vol: 0.22 });   // spark + bang
+C({ t: 7.8, k: 'snap', pitch: 0.6, vol: 0.9, pan: 0.3 }); C({ t: 9.55, k: 'snap', pitch: 0.5, vol: 0.9, pan: 0.3 });  // exhaust valve
+C({ t: 7.9, k: 'whoosh', dur: 1.5, up: false, vol: 0.26, pan: 0.45 });
+STEPS.forEach(([ts], i) => { C({ t: ts - 0.02, k: 'whoosh', dur: 0.45, up: true, vol: 0.4 }); C({ t: ts, k: 'blip', f: 660 + i * 110, dur: 0.1, vol: 0.5 }); C({ t: ts + 0.08, k: 'blip', f: 990 + i * 110, dur: 0.1, vol: 0.4 }); });
+C({ t: 9.5, k: 'engine', dur: 4.6, vol: 0.55, rpm: [[0, 1000], [0.8, 2300], [1.7, 3900], [2.8, 6000], [3.8, 6900], [4.6, 7400]] });
+BANGS.forEach((tb, i) => { if (i === 0 || tb > 14) return; const big = tb < 11.2; C({ t: tb, k: 'boom', size: big ? 0.35 : 0.22, vol: 0.45 }); });
+for (const tb of [11.55, 12.15, 12.8, 13.35]) { C({ t: tb, k: 'pop', vol: 0.7 }); C({ t: tb + 0.02, k: 'boom', size: 0.3, vol: 0.55 }); }
+C({ t: 13.35, k: 'boom', size: 1.3, vol: 0.9 }); C({ t: 13.45, k: 'stinger', vol: 0.6 });
+window.SHOWCASE = { duration: DURATION, fps: 30, cues };
+
+window.renderAt = (t) => { if (!S || t < S.T - STEP * 1.01) reset(); while (S.T < t - 1e-6) step(); draw(t); };
+buildBg(); buildEngine();
+window.__ready = true;
+</script></body></html>

@@ -1,0 +1,15 @@
+id: stickman
+title: "Stickman"
+family: flat-and-sticker
+frame: rendered      # preview.png is rendered by frame.js with one command
+motion: showcase       # tested = the author shipped a real video in this look; showcase = a motion test with sound is rendered in showcase/
+inferred_method: false  # true = how it is made was inferred from reference reels
+stack:
+  - "Three.js (planes + canvas textures)"
+  - "Canvas 2D for the ink line and faces"
+  - "HyperFrames for captions"
+cost: "free, local"
+inspired_by:
+  - "directing-stickman-videos (external skill, link only)"
+  - "its-applied-ai.com/r/styles #42 \"Stickman\" (rocket launch)"
+license: MIT   # frame.js and this pack are original. Nothing from the sources is copied.

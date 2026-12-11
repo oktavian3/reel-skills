@@ -1,0 +1,13 @@
+id: code-live-split
+title: "Code live split"
+family: pixel-dot-ascii
+frame: rendered      # preview.png is rendered by frame.js with one command
+motion: recipe       # tested = the author shipped a real video in this look; showcase = a motion test with sound is rendered in showcase/
+inferred_method: true  # true = how it is made was inferred from reference reels
+stack:
+  - "HyperFrames"
+  - "typewriter with real syntax highlighting"
+cost: "free, local"
+inspired_by:
+  - "Reference reel from the author (inferred method)"
+license: MIT   # frame.js and this pack are original. Nothing from the sources is copied.

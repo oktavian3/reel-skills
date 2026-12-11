@@ -1,0 +1,16 @@
+{
+  "name": "reel-skills",
+  "version": "0.1.0",
+  "description": "65 video looks for AI agents, each with a proof frame. Free and open.",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "frames": "node scripts/render-frames.mjs",
+    "packs": "node scripts/build-packs.mjs",
+    "gallery": "node scripts/build-gallery.mjs",
+    "validate": "node scripts/validate.mjs",
+    "test": "node tests/word-captions.test.mjs && node tests/puppet.test.mjs",
+    "build": "node scripts/build-packs.mjs && node scripts/build-gallery.mjs && node scripts/validate.mjs"
+  }
+}

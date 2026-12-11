@@ -1,0 +1,11 @@
+// Aurora + glass: huge blurred colour fields, frosted cards that blur what is behind them, a bright hairline edge.
+FB.style((ctx, FB) => {
+  ctx.fillStyle = '#0b1026'; ctx.fillRect(0, 0, 720, 1280);
+  for (const [x, y, r, c] of [[120, 220, 420, '#3be8b0'], [620, 460, 480, '#6a5cff'], [180, 980, 460, '#ff5fa2'], [560, 1180, 380, '#2fb8ff']]) { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.globalAlpha = .85; ctx.fillStyle = g; ctx.fillRect(0, 0, 720, 1280); } ctx.globalAlpha = 1;
+  ctx.save(); ctx.translate(360, 560); ctx.scale(.9, .9); ctx.translate(-360, -560); ctx.shadowColor = 'rgba(255,255,255,.4)'; ctx.shadowBlur = 40; FB.drawBase(ctx, { sky: null, stars: false, moonOn: false, groundOn: false, puffsOn: false, body: '#ffffff', nose: '#ff5fa2', fin: '#ff5fa2', stripe: '#6a5cff', window: '#2fb8ff', flame: '#ffd166', flameIn: '#fff', nozzle: '#9aa6d8', line: 'rgba(0,0,0,0)', lw: 0 }); ctx.restore();
+  const snap = FB.mk(); snap.getContext('2d').drawImage(ctx.canvas, 0, 0); const blur = FB.mk(), bg = blur.getContext('2d'); bg.filter = 'blur(26px) saturate(1.4)'; bg.drawImage(snap, 0, 0);
+  const glass = (x, y, w, h, r) => { ctx.save(); ctx.beginPath(); FB.roundRect(ctx, x, y, w, h, r); ctx.clip(); ctx.drawImage(blur, 0, 0); ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(x, y, w, h); const g = ctx.createLinearGradient(x, y, x + w, y + h); g.addColorStop(0, 'rgba(255,255,255,.28)'); g.addColorStop(.5, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.fillRect(x, y, w, h); ctx.restore(); ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1.6; ctx.beginPath(); FB.roundRect(ctx, x, y, w, h, r); ctx.stroke(); };
+  glass(50, 120, 330, 150, 34); glass(380, 880, 290, 120, 34); glass(50, 1030, 620, 150, 40);
+  FB.text(ctx, '408 km', 84, 220, { size: 64, color: '#fff' }); FB.text(ctx, 'altitude', 86, 160, { size: 22, color: 'rgba(255,255,255,.7)', weight: 500, ls: 3 }); FB.text(ctx, 'Stage 2 ignition', 412, 950, { size: 28, color: '#fff' }); FB.text(ctx, 'Everything nominal.', 84, 1120, { size: 38, color: '#fff', weight: 600 }); FB.text(ctx, 'Soft light, hard focus.', 84, 1160, { size: 22, color: 'rgba(255,255,255,.7)', weight: 400 });
+  FB.grain(ctx, 6);
+});

@@ -1,0 +1,251 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>showcase: vox collage (pack: vox-editorial)</title>
+<style>html,body{margin:0;background:#111;overflow:hidden}canvas{display:block;width:720px;height:1280px}</style>
+<canvas id="c" width="720" height="1280"></canvas>
+<script>
+// Vox-style paper-collage explainer, built the way vox-director's "local engine" does it (references/local-engine.md): every beat is a set of SEPARATE
+// cut-out pieces on a bold flat background, and each piece has its own keyframes: it slaps in, flies in, drops with a bounce, sails across, then keeps
+// a small sway and breath. Pieces were generated as asset sheets (separate paper cut-outs on flat green) with ChatGPT images, cut apart with extract.py
+// (see prompts.md), and assembled here. The camera whips between beats and shakes on impacts, confetti drifts all the time, captions are torn strips.
+// Sound is synthesized against the same timeline: every entrance and impact in the piece list below also writes its own cue.
+window.onerror = (m) => { window.__error = m; };
+const W = 720, H = 1280, FPS = 30, DURATION = 27.4;
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, u) => a + (b - a) * u;
+const eo = (u) => 1 - Math.pow(1 - clamp(u), 3), eio = (u) => { u = clamp(u); return u * u * (3 - 2 * u); }, back = (u) => { u = clamp(u); const c = 1.9; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); };
+const bounce = (u) => { u = clamp(u); if (u < 1 / 2.75) return 7.5625 * u * u; if (u < 2 / 2.75) { u -= 1.5 / 2.75; return 7.5625 * u * u + 0.75; } if (u < 2.5 / 2.75) { u -= 2.25 / 2.75; return 7.5625 * u * u + 0.9375; } u -= 2.625 / 2.75; return 7.5625 * u * u + 0.984375; };
+const hash = (a, b, c = 0) => { let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 1274126177)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const FONT = 'Impact, "Arial Narrow", "Haettenschweiler", sans-serif';
+const PAL = ['#ee4a1b', '#1c3d94', '#f5c10f', '#e8dcc3', '#16130f', '#d6322b'];
+const STARTS = [0, 5.2, 10.4, 15.6, 20.8], WHIP = 0.42, LEAD = 0.28;      // pieces start LEAD s after the whip lands (beat 1: no whip)
+const BG = ['#1c3d94', '#ee5a1b', '#f2b30d', '#1b9690', '#c8312b'];
+
+// ------------------------------------------------------------------------------------------------------------------ piece builders
+// every piece: f file, x y centre, w width, r rotation (deg), z order, t entrance time (beat-local), kind, plus kind-specific numbers
+const P = (f, x, y, w, r, t, kind, o = {}) => Object.assign({ f, x, y, w, r, t, kind, z: 0, sway: 0.7, dur: 0.5, amp: 0 }, o);
+const BEATS = [
+  { name: 'underwater', pieces: [
+    P('b1/05.png', 335, 935, 600, -1.5, 1.5, 'fly', { from: [0, 520], z: 1, dur: 0.55, snd: 'swish' }),
+    P('b1/01.png', 350, 175, 500, -2.5, 0.1, 'slap', { z: 5, amp: 6 }),
+    P('b1/02.png', 380, 388, 470, 2, 0.45, 'slap', { z: 6, amp: 6 }),
+    P('b1/03.png', 485, 690, 330, 0, 0.95, 'pop', { z: 4, spin: 25, sway: 1.1 }),
+    P('b1/04.png', 175, 715, 260, -4, 1.3, 'fly', { from: [-520, 0], z: 3, dur: 0.5, snd: 'swish' }),
+    P('b1/06.png', 545, 885, 190, -6, 2.1, 'sail', { from: [420, 40], z: 2, dur: 0.9, bob: 8, snd: 'whoosh' }),
+    P('b1/07.png', 70, 545, 92, 14, 2.45, 'pop', { z: 7 }), P('b1/08.png', 640, 525, 150, -12, 2.6, 'pop', { z: 7 }),
+    P('b1/09.png', 70, 1000, 100, 0, 2.75, 'pop', { z: 7 }), P('b1/10.png', 650, 1010, 130, 8, 2.9, 'pop', { z: 7 }),
+  ] },
+  { name: 'cloud', pieces: [
+    P('b2/03.png', 360, 140, 470, 0, 0.15, 'drop', { z: 3, dur: 0.6, amp: 7 }),
+    P('b2/01.png', 350, 370, 500, -2, 0.6, 'slap', { z: 5, amp: 6 }),
+    P('b2/02.png', 372, 522, 480, 1.5, 0.95, 'slap', { z: 6, amp: 6 }),
+    P('b2/10.png', 120, 318, 140, -30, 1.2, 'pop', { z: 8 }),
+    P('b2/04.png', 360, 975, 420, 0, 2.25, 'fly', { from: [0, 520], z: 2, dur: 0.5, snd: 'swish' }),
+    { f: 'b2/05.png', kind: 'plug', w: 150, z: 4, t: 1.35, x: 360, r: 180 },
+    P('b2/06.png', 565, 860, 130, 12, 3.0, 'pop', { z: 9 }),
+    P('b2/07.png', 130, 745, 230, -6, 3.4, 'fly', { from: [-420, 0], z: 4, dur: 0.5, snd: 'swish' }),
+    P('b2/08.png', 620, 690, 110, 8, 3.6, 'pop', { z: 7 }), P('b2/09.png', 82, 1000, 100, 0, 3.75, 'pop', { z: 7 }),
+    { kind: 'cable', z: 1.5 },
+  ] },
+  { name: 'ships', pieces: [
+    P('b3/01a_strip.png', 345, 150, 500, -2, 0.1, 'slap', { z: 8, amp: 6 }),
+    P('b3/02.png', 390, 322, 420, 2, 0.45, 'slap', { z: 9, amp: 6 }),
+    P('b3/03.png', 360, 735, 760, 0, 0.8, 'fly', { from: [700, 0], z: 5, dur: 0.55, snd: 'whoosh', wave: 5 }),
+    P('b3/01b_ship.png', 340, 560, 540, 0, 1.3, 'sail', { from: [560, 0], z: 3, dur: 1.5, bob: 7, snd: 'whoosh' }),
+    P('b3/04.png', 240, 985, 400, -4, 3.0, 'fly', { from: [-560, 0], z: 6, dur: 0.5, snd: 'swish' }),
+    P('b3/05.png', 580, 990, 165, 8, 3.4, 'pop', { z: 7, spin: 200 }),
+    P('b3/06.png', 85, 480, 150, -18, 3.65, 'pop', { z: 7 }), P('b3/07.png', 645, 470, 95, 10, 3.8, 'pop', { z: 7 }),
+    P('b3/08.png', 668, 870, 90, 0, 3.95, 'pop', { z: 7 }), P('b3/09.png', 640, 1100, 130, -6, 4.1, 'pop', { z: 7 }),
+    { kind: 'trail', z: 5.5 },
+  ] },
+  { name: 'anchors', pieces: [
+    P('b4/04.png', 360, 980, 700, 0, 0.8, 'fly', { from: [0, 520], z: 2, dur: 0.5, snd: 'swish', jolt: 1.68 }),
+    P('b4/01.png', 330, 160, 470, -3, 0.1, 'slap', { z: 6, amp: 6 }),
+    P('b4/02.png', 385, 345, 500, 2, 0.45, 'slap', { z: 7, amp: 6 }),
+    P('b4/03.png', 300, 772, 270, 0, 1.2, 'drop', { z: 4, dur: 0.5, amp: 14, from: [0, -1100], snd: 'boom' }),
+    P('b4/08.png', 115, 830, 150, 6, 2.2, 'fly', { from: [-420, 0], z: 3, dur: 0.5, snd: 'swish' }),
+    P('b4/05.png', 500, 600, 320, -3, 2.45, 'sail', { from: [520, 30], z: 3, dur: 0.8, bob: 7, snd: 'whoosh' }),
+    P('b4/06.png', 610, 785, 180, 12, 3.5, 'slap', { z: 8, amp: 9 }),
+    P('b4/07.png', 105, 540, 200, 8, 3.9, 'fly', { from: [0, -560], z: 5, dur: 0.5, snd: 'swish', sway: 2.2 }),
+    P('b4/09.png', 600, 905, 150, 0, 4.2, 'pop', { z: 8 }), P('b4/10.png', 650, 1010, 90, 0, 4.35, 'pop', { z: 8 }),
+  ] },
+  { name: 'buffer', pieces: [
+    P('b5/01.png', 335, 160, 480, -2, 0.1, 'slap', { z: 6, amp: 6 }),
+    P('b5/02.png', 400, 370, 470, 2, 0.45, 'slap', { z: 7, amp: 6 }),
+    P('b5/03.png', 360, 650, 600, 0, 0.9, 'fly', { from: [-720, 0], z: 2, dur: 0.55, snd: 'swish' }),
+    P('b5/04.png', 402, 652, 140, 6, 1.75, 'slap', { z: 8, amp: 12 }),
+    P('b5/05.png', 185, 855, 300, 0, 2.1, 'sail', { from: [-520, 0], z: 4, dur: 1.0, bob: 6, snd: 'whoosh' }),
+    P('b5/06.png', 545, 905, 240, -3, 3.2, 'fly', { from: [0, 520], z: 4, dur: 0.5, snd: 'swish' }),
+    P('b5/07.png', 145, 1030, 200, -5, 3.65, 'fly', { from: [-420, 0], z: 5, dur: 0.5, snd: 'swish' }),
+    P('b5/08.png', 625, 770, 140, 0, 4.0, 'pop', { z: 7 }), P('b5/09.png', 62, 730, 90, 10, 4.15, 'pop', { z: 7 }), P('b5/10.png', 655, 1035, 90, 0, 4.3, 'pop', { z: 7 }),
+  ] },
+];
+const CAPS = [
+  [[0.75, 2.75, 'About *99%* of international data|isn\'t sent by satellite.'], [2.95, 5.0, 'It *swims* along the seafloor.']],
+  [[0.75, 2.45, 'The cloud isn\'t in the sky.'], [2.6, 5.0, 'It\'s racks of computers,|*plugged into a wire.*']],
+  [[0.75, 2.75, 'Special ships lay the cable|across the seabed.'], [2.95, 5.0, 'It\'s about as thick as|*a garden hose.*']],
+  [[0.75, 2.2, 'Sharks get the blame.'], [2.4, 5.0, 'Most faults are *anchors*|and *fishing nets.*']],
+  [[0.75, 2.85, 'One cut, and traffic *reroutes.*'], [3.05, 6.4, 'Repair ships rush out.|Meanwhile: *buffering.*']],
+];
+
+// ------------------------------------------------------------------------------------------------------------------ assets
+const IMGS = {}; const need = new Set(); BEATS.forEach((b) => b.pieces.forEach((p) => p.f && need.add(p.f)));
+for (const f of need) { const i = new Image(); i.src = 'elements/' + f; IMGS[f] = i; }
+const grain = []; for (let k = 0; k < 4; k++) { const c = document.createElement('canvas'); c.width = 240; c.height = 427; const g = c.getContext('2d'), d = g.createImageData(240, 427); for (let i = 0; i < d.data.length; i += 4) { const v = 128 + (hash(i, k, 9) - 0.5) * 150; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } g.putImageData(d, 0, 0); grain.push(c); }
+Promise.all([...need].map((f) => new Promise((r) => { const i = IMGS[f]; if (i.complete) r(); else { i.onload = r; i.onerror = r; } }))).then(() => { window.__ready = true; });
+
+// flat background per beat: bold colour, a big halftone field, paper fibre
+const bgCache = [];
+function background(i) {
+  if (bgCache[i]) return bgCache[i];
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.fillStyle = BG[i]; g.fillRect(0, 0, W, H);
+  const pitch = 18, corner = [[0, H], [W, 0], [0, 0], [W, H], [W, H]][i];
+  g.fillStyle = 'rgba(0,0,0,0.16)'; for (let y = 0; y < H + pitch; y += pitch) for (let x = 0; x < W + pitch; x += pitch) { const ox = ((y / pitch) % 2) * pitch / 2, px = x + ox, d = Math.hypot(px - corner[0], y - corner[1]) / 760, r = clamp(1 - d) * 7.5; if (r > 0.6) { g.beginPath(); g.arc(px, y, r, 0, 7); g.fill(); } }
+  for (let k = 0; k < 120; k++) { g.strokeStyle = `rgba(255,255,255,${0.03 + hash(k, i, 3) * 0.04})`; g.lineWidth = 1 + hash(k, i, 4) * 2; g.beginPath(); const x = hash(k, i, 5) * W, y = hash(k, i, 6) * H; g.moveTo(x, y); g.lineTo(x + (hash(k, i, 7) - 0.5) * 140, y + (hash(k, i, 8) - 0.5) * 140); g.stroke(); }
+  return (bgCache[i] = c);
+}
+
+// ------------------------------------------------------------------------------------------------------------------ entrance motion -> {x,y,s,r,a,vis}
+function motion(p, tl, W0, H0) {
+  const u = tl - p.t, st = Math.floor((tl + p.t * 3) * 12);
+  if (u < 0) return null;
+  let x = p.x, y = p.y, s = 1, r = p.r, a = 1;
+  if (p.kind === 'slap') { const k = clamp(u / 0.26); s = lerp(1.7, 1, eo(k)); r = p.r + lerp(7, 0, eo(k)); a = clamp(u / 0.07); }
+  else if (p.kind === 'pop') { const k = clamp(u / 0.38); s = k < 1 ? Math.max(0, back(k)) : 1; r = p.r + (p.spin || 0) * (1 - eo(k)); a = clamp(u / 0.06); }
+  else if (p.kind === 'fly') { const k = clamp(u / p.dur), e = back(k); x = p.x + p.from[0] * (1 - e); y = p.y + p.from[1] * (1 - e); r = p.r + (1 - eo(k)) * (p.from[0] < 0 ? -9 : 9) * (p.from[0] ? 1 : 0); }
+  else if (p.kind === 'drop') { const k = clamp(u / p.dur), e = p.from ? bounce(k) : bounce(k); y = p.y + (p.from ? p.from[1] : -700) * (1 - e); }
+  else if (p.kind === 'sail') { const k = clamp(u / p.dur), e = 1 - Math.pow(1 - k, 2.4); x = p.x + p.from[0] * (1 - e); y = p.y + p.from[1] * (1 - e) + (p.bob ? Math.sin(tl * 3.1 + p.x) * p.bob * (0.35 + 0.65 * e) : 0); r = p.r + (p.bob ? Math.sin(tl * 2.4 + p.y) * 1.3 : 0); }
+  if (p.jolt && tl > p.jolt) y += 14 * Math.exp(-(tl - p.jolt) * 8) * Math.sin((tl - p.jolt) * 26);
+  const landed = p.kind === 'sail' ? clamp((u - p.dur) * 4) : clamp((u - (p.dur || 0.38) - 0.1) * 3);
+  if (landed > 0) { const ph = p.x * 0.013 + p.y * 0.007; r += Math.sin(tl * 1.7 + ph) * p.sway * landed; s *= 1 + 0.011 * Math.sin(tl * 2.3 + ph) * landed; x += (hash(st, p.x | 0, 1) - 0.5) * 2.6 * landed; y += (hash(st, p.y | 0, 2) - 0.5) * 2.6 * landed; }
+  return { x, y, s, r, a };
+}
+
+function drawPiece(p, tl) {
+  const m = motion(p, tl); if (!m) return; const im = IMGS[p.f]; if (!im || !im.width) return;
+  const w = p.w * m.s, h = w * im.height / im.width;
+  ctx.save(); ctx.globalAlpha = m.a; ctx.translate(m.x, m.y); ctx.rotate(m.r * Math.PI / 180);
+  ctx.shadowColor = 'rgba(0,0,0,0.42)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 9 * (m.s > 1.02 ? 1 + (m.s - 1) * 4 : 1);
+  if (p.wave) { // water strip: scroll a little so the waves feel alive
+    ctx.drawImage(im, -w / 2 + Math.sin(tl * 2.2) * 6, -h / 2 + Math.sin(tl * 3.1) * 3, w, h);
+  } else ctx.drawImage(im, -w / 2, -h / 2, w, h);
+  ctx.restore();
+}
+
+// ------------------------------------------------------------------------------------------------------------------ procedural helpers: cable, trail, burst, confetti
+function cable(pts, w = 20) {
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 7;
+  ctx.strokeStyle = '#16130f'; ctx.lineWidth = w; ctx.beginPath(); pts.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); ctx.shadowColor = 'transparent';
+  ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = w * 0.22; ctx.beginPath(); pts.forEach(([x, y], k) => (k ? ctx.lineTo(x - w * 0.18, y) : ctx.moveTo(x - w * 0.18, y))); ctx.stroke(); ctx.restore();
+}
+function burst(x, y, t0, tl, size = 1, col = '#f7e7a8') {
+  const u = (tl - t0) / 0.32; if (u < 0 || u > 1) return;
+  ctx.save(); ctx.translate(x, y); ctx.globalAlpha = 1 - u; ctx.fillStyle = col; ctx.shadowColor = 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 8;
+  for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2 + 0.2, r0 = 24 * size * eo(u * 1.4), r1 = (40 + 78 * (k % 2)) * size * eo(u * 1.2); ctx.beginPath(); ctx.moveTo(Math.cos(a - 0.09) * r0, Math.sin(a - 0.09) * r0); ctx.lineTo(Math.cos(a) * r1, Math.sin(a) * r1); ctx.lineTo(Math.cos(a + 0.09) * r0, Math.sin(a + 0.09) * r0); ctx.closePath(); ctx.fill(); }
+  ctx.restore();
+}
+function dust(x, y, t0, tl) {
+  const u = (tl - t0) / 0.7; if (u < 0 || u > 1) return;
+  ctx.save(); ctx.globalAlpha = 0.55 * (1 - u); ctx.fillStyle = '#efe6d2'; for (let k = 0; k < 9; k++) { const dir = k % 2 ? 1 : -1, d = (30 + hash(k, 1, 77) * 90) * eo(u) * dir, r = (10 + hash(k, 2, 77) * 18) * (0.6 + u); ctx.beginPath(); ctx.arc(x + d, y - 8 - hash(k, 3, 77) * 30 * u, r, 0, 7); ctx.fill(); } ctx.restore();
+}
+function confetti(i, t) {
+  for (let k = 0; k < 16; k++) {
+    const sp = 38 + hash(k, i, 1) * 52, x0 = hash(k, i, 2) * W, ph = hash(k, i, 3) * 40, y = ((t * sp + ph * 90) % (H + 120)) - 60, x = x0 + Math.sin(t * (0.8 + hash(k, i, 4)) + k) * 26, r = t * (1 + hash(k, i, 5) * 3) + k, sz = 10 + hash(k, i, 6) * 14, col = PAL[(k + i) % PAL.length];
+    ctx.save(); ctx.translate(x, y); ctx.rotate(r); ctx.globalAlpha = 0.85; ctx.fillStyle = col; ctx.shadowColor = 'rgba(0,0,0,0.3)'; ctx.shadowBlur = 5; ctx.shadowOffsetY = 3;
+    if (k % 3 === 0) { ctx.beginPath(); ctx.arc(0, 0, sz * 0.45, 0, 7); ctx.fill(); } else ctx.fillRect(-sz / 2, -sz * 0.22, sz, sz * 0.44); ctx.restore();
+  }
+}
+
+// ------------------------------------------------------------------------------------------------------------------ per-beat extras (drawn between pieces by z)
+function plugState(tl) {   // plug lowers on the cable, hangs, then is pushed into the rack
+  const hang = lerp(250, 690, eio((tl - 1.35) / 1.1)), push = eio((tl - 3.0) / 0.12), y = tl < 3.0 ? hang + Math.sin(tl * 3) * 6 * clamp((tl - 2.4) * 2) : lerp(hang, 745, push);
+  return { x: 360 + (tl < 3.0 ? Math.sin(tl * 2.2) * 8 * clamp((tl - 2.3) * 2) : 0), y };
+}
+function extras(i, tl, z) {
+  if (i === 1) {
+    if (z === 1.5 && tl > 0.35) { const pl = plugState(tl), start = [360, 262], end = [pl.x, pl.y - 40], mid = [(start[0] + end[0]) / 2 + Math.sin(tl * 2) * 18, (start[1] + end[1]) / 2], pts = []; for (let k = 0; k <= 24; k++) { const u = k / 24, a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c = u * u; pts.push([a * start[0] + b * mid[0] + c * end[0], a * start[1] + b * mid[1] + c * end[1]]); } cable(pts, 22); }
+  }
+  if (i === 2 && z === 5.5) {   // cable laid behind the ship: a dark line lying on the water from the stern back to where the ship came in
+    const ship = BEATS[2].pieces[3], m = motion(ship, tl); if (!m) return; const sx = m.x + 245, sy = m.y + 92, endX = Math.min(W + 30, ship.x + ship.from[0] + 245), pts = [];
+    for (let k = 0; k <= 22; k++) { const u = k / 22; pts.push([lerp(sx, endX, u), sy + Math.sin(u * 9 + tl * 3) * 5 + u * 16]); }
+    cable(pts, 12);
+  }
+}
+const IMPACTS = [   // [beat, local time, amplitude, x, y]: camera shake + burst/dust
+  [0, 0.36, 6], [0, 0.71, 6], [1, 0.31, 9], [1, 0.86, 6], [1, 1.21, 6], [1, 3.05, 12, 360, 840], [2, 0.36, 6], [2, 0.71, 6], [3, 0.36, 6], [3, 0.71, 6], [3, 1.68, 16, 300, 925], [3, 3.76, 10, 610, 785], [4, 0.36, 6], [4, 0.71, 6], [4, 1.99, 16, 402, 652],
+];
+function shake(i, tl) { let sx = 0, sy = 0; for (const [b, t0, amp] of IMPACTS) if (b === i && tl > t0 && tl < t0 + 0.6) { const d = Math.exp(-(tl - t0) * 9); sx += amp * d * Math.sin((tl - t0) * 58); sy += amp * 0.8 * d * Math.cos((tl - t0) * 47); } return [sx, sy]; }
+
+// ------------------------------------------------------------------------------------------------------------------ one beat -> main canvas
+function scene(i, t) {
+  const b = BEATS[i], tl = t - STARTS[i] - (i ? WHIP * 0.4 + LEAD - 0.3 : 0.05), zoom = 1 + 0.045 * eio(clamp((t - STARTS[i]) / 5.2)), [sx, sy] = shake(i, tl);
+  ctx.save(); ctx.translate(W / 2 + sx, H / 2 + sy); ctx.scale(zoom, zoom); ctx.translate(-W / 2, -H / 2);
+  ctx.drawImage(background(i), -20, -20, W + 40, H + 40);
+  const items = b.pieces.slice().sort((a, c) => a.z - c.z);
+  for (const p of items) { if (p.kind === 'cable' || p.kind === 'trail') extras(i, tl, p.z); else if (p.kind === 'plug') drawPlug(p, tl); else drawPiece(p, tl); }
+  for (const [bb, t0, , x, y] of IMPACTS) if (bb === i && x !== undefined) { burst(x, y, t0, tl, i === 4 ? 1.5 : 1); if (i === 3 && t0 < 2) dust(x, y + 40, t0, tl); }
+  confetti(i, t);
+  ctx.restore();
+}
+function drawPlug(p, tl) {
+  if (tl < p.t) return; const im = IMGS['b2/05.png'], st = plugState(tl), w = p.w * (0.6 + 0.4 * eo((tl - p.t) / 0.3)), h = w * im.height / im.width;
+  ctx.save(); ctx.translate(st.x, st.y + h * 0.15 - 20); ctx.rotate((180 + Math.sin(tl * 2.2) * 4 * (tl < 3 ? 1 : 0)) * Math.PI / 180); ctx.shadowColor = 'rgba(0,0,0,0.42)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 9; ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.restore();
+}
+
+// ------------------------------------------------------------------------------------------------------------------ captions: torn cream strips, bold condensed type, orange highlight words
+function wrapLines(text, size) { ctx.font = `${size}px ${FONT}`; return text.split('|').map((ln) => { const toks = []; ln.split('*').forEach((part, k) => { part.split(' ').forEach((w) => w && toks.push({ w, on: k % 2 === 1 })); }); return toks; }); }
+function caption(t, i) {
+  const local = t - STARTS[i];
+  for (const [a, z, txt] of CAPS[i]) {
+    if (local < a || local > z) continue;
+    const pop = eo((local - a) / 0.22), out = 1 - eio((local - (z - 0.16)) / 0.16), s = 1 + 0.12 * Math.exp(-(local - a) * 12) * Math.sin((local - a) * 26), size = 50, lh = 60;
+    const lines = wrapLines(txt, size); ctx.font = `${size}px ${FONT}`; ctx.textBaseline = 'alphabetic';
+    const widths = lines.map((l) => l.reduce((acc, tk) => acc + ctx.measureText(tk.w + ' ').width, 0) - ctx.measureText(' ').width), bw = Math.max(...widths) + 64, bh = lines.length * lh + 36;
+    const cy = 1150 - (lines.length - 1) * 22, seed = Math.floor(a * 10) + i * 3, step = Math.floor(t * 12);
+    ctx.save(); ctx.globalAlpha = clamp(pop) * out; ctx.translate(W / 2, cy + (1 - pop) * 40); ctx.rotate(-0.018 + (hash(seed, 1) - 0.5) * 0.03 + (hash(step, seed) - 0.5) * 0.003); ctx.scale(s, s);
+    ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 8; ctx.fillStyle = '#f1e8d3'; ctx.beginPath();
+    const n = 16; for (let k = 0; k <= n; k++) { const x = -bw / 2 + bw * k / n, y = -bh / 2 + (hash(k, seed, 11) - 0.5) * 9; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    for (let k = n; k >= 0; k--) ctx.lineTo(-bw / 2 + bw * k / n, bh / 2 + (hash(k, seed, 12) - 0.5) * 9); ctx.closePath(); ctx.fill();
+    ctx.shadowColor = 'transparent'; ctx.fillStyle = 'rgba(190,60,30,0.55)'; ctx.fillRect(-bw / 2 - 14, -bh / 2 + 10, 38, 22); ctx.fillRect(bw / 2 - 24, bh / 2 - 30, 38, 22);
+    lines.forEach((l, li) => { let x = -widths[li] / 2; const y = -bh / 2 + 18 + li * lh + size * 0.86; l.forEach((tk) => { const w = ctx.measureText(tk.w).width; if (tk.on) { ctx.fillStyle = '#ee4a1b'; ctx.fillRect(x - 4, y - size * 0.82, w + 8, size * 0.98); } ctx.fillStyle = '#16130f'; ctx.fillText(tk.w, x, y); x += ctx.measureText(tk.w + ' ').width; }); });
+    ctx.restore();
+  }
+}
+function finish(t, i) {
+  const step = Math.floor(t * 12), g = grain[step % 4];
+  ctx.save(); ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = 0.2; ctx.drawImage(g, (step * 37) % 20 - 10, (step * 53) % 20 - 10, W + 20, H + 20); ctx.restore();
+  const v = ctx.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, H * 0.78); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.28)'); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+}
+
+window.renderAt = (t) => {
+  t = clamp(t, 0, DURATION); let i = 0; for (let k = 0; k < STARTS.length; k++) if (t >= STARTS[k]) i = k;
+  const local = t - STARTS[i]; ctx.clearRect(0, 0, W, H); ctx.fillStyle = '#16130f'; ctx.fillRect(0, 0, W, H);
+  if (i > 0 && local < WHIP) {   // camera whip: the old beat is pushed out to the left under a horizontal blur, the new one slides in
+    const u = eio(local / WHIP), blur = Math.sin(Math.PI * clamp(local / WHIP)) * 14;
+    ctx.save(); ctx.filter = `blur(${blur.toFixed(1)}px)`; ctx.translate(-u * (W + 40), 0); scene(i - 1, t); ctx.restore();
+    ctx.save(); ctx.filter = `blur(${blur.toFixed(1)}px)`; ctx.translate((1 - u) * (W + 40), 0); scene(i, t); ctx.restore();
+  } else scene(i, t);
+  caption(t, i); finish(t, i);
+  if (t < 0.2) { ctx.fillStyle = `rgba(232,220,195,${1 - t / 0.2})`; ctx.fillRect(0, 0, W, H); }
+};
+
+// ------------------------------------------------------------------------------------------------------------------ sound: every entrance and impact writes its own cue
+const cues = [{ k: 'music', from: 0, to: DURATION, style: 'lofi', bpm: 96, root: 45, vol: 0.2 }, { t: 0.02, k: 'snap', pitch: 0.9, vol: 0.5 }];
+const T0 = (i) => STARTS[i] + (i ? WHIP * 0.4 + LEAD - 0.3 : 0.05);
+BEATS.forEach((b, i) => {
+  if (i) cues.push({ t: STARTS[i] - 0.03, k: 'whoosh', dur: 0.5, up: true, vol: 0.45 }, { t: STARTS[i] + WHIP - 0.05, k: 'thud', vol: 0.4 });
+  b.pieces.forEach((p, n) => {
+    if (!p.f || p.t === undefined) return; const t = T0(i) + p.t;
+    if (p.kind === 'slap') cues.push({ t: t + 0.2, k: 'snap', pitch: 0.75 + 0.1 * (n % 3), vol: 0.55 }, { t: t + 0.22, k: 'thud', vol: 0.4 });
+    else if (p.kind === 'pop') cues.push({ t: t + 0.04, k: 'pop', vol: 0.4 }, { t: t + 0.06, k: 'blip', f: 520 + 90 * (n % 5), dur: 0.06, wave: 'square', vol: 0.1 });
+    else if (p.kind === 'fly') cues.push({ t: t - 0.02, k: 'swish', dur: 0.3, up: p.from[0] > 0, vol: 0.4 }, { t: t + p.dur * 0.85, k: 'tick', vol: 0.5 });
+    else if (p.kind === 'drop') cues.push({ t: t + 0.12, k: 'riser', dur: 0.4, vol: 0.12 }, { t: t + 0.46, k: 'boom', size: 0.45, vol: 0.55 }, { t: t + 0.46, k: 'thud', vol: 0.5 });
+    else if (p.kind === 'sail') cues.push({ t, k: 'whoosh', dur: Math.min(1.4, p.dur), up: false, vol: 0.35 });
+  });
+});
+cues.push({ t: T0(1) + 1.35, k: 'riser', dur: 1.2, vol: 0.2 }, { t: T0(1) + 3.03, k: 'snap', pitch: 1.4, vol: 0.6 }, { t: T0(1) + 3.04, k: 'sparkle', vol: 0.45 }, { t: T0(1) + 3.05, k: 'boom', size: 0.35, vol: 0.4 });
+cues.push({ t: T0(3) + 3.6, k: 'bonk', vol: 0.45 }, { t: T0(4) + 1.78, k: 'boom', size: 0.6, vol: 0.55 }, { t: T0(4) + 3.3, k: 'boing', vol: 0.3 });
+BEATS.forEach((b, i) => CAPS[i].forEach(([a], k) => cues.push({ t: STARTS[i] + a, k: k ? 'pop' : 'tick', vol: 0.45 })));
+cues.push({ t: DURATION - 2.1, k: 'riser', dur: 0.8, vol: 0.28 }, { t: DURATION - 1.2, k: 'chime', notes: [67, 72, 76, 79], vol: 0.55 });
+window.SHOWCASE = { duration: DURATION, fps: FPS, cues };
+</script>

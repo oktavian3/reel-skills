@@ -1,0 +1,14 @@
+id: pixel-science-3d
+title: "Pixel science 3D"
+family: pixel-dot-ascii
+frame: rendered      # preview.png is rendered by frame.js with one command
+motion: recipe       # tested = the author shipped a real video in this look; showcase = a motion test with sound is rendered in showcase/
+inferred_method: true  # true = how it is made was inferred from reference reels
+stack:
+  - "Three.js small render target + palette quantiser"
+  - "HUD drawn in the low-res buffer"
+cost: "free, local"
+inspired_by:
+  - "Reference reels from the author (inferred method)"
+  - "pixelfx"
+license: MIT   # frame.js and this pack are original. Nothing from the sources is copied.

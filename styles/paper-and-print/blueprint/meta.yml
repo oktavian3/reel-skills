@@ -1,0 +1,13 @@
+id: blueprint
+title: "Blueprint"
+family: paper-and-print
+frame: rendered      # preview.png is rendered by frame.js with one command
+motion: recipe       # tested = the author shipped a real video in this look; showcase = a motion test with sound is rendered in showcase/
+inferred_method: false  # true = how it is made was inferred from reference reels
+stack:
+  - "HyperFrames"
+  - "SVG"
+cost: "free, local"
+inspired_by:
+  - "its-applied-ai: Blueprint"
+license: MIT   # frame.js and this pack are original. Nothing from the sources is copied.

@@ -1,0 +1,13 @@
+id: liquid-motion
+title: "Liquid motion"
+family: ui-type-abstract
+frame: rendered      # preview.png is rendered by frame.js with one command
+motion: recipe       # tested = the author shipped a real video in this look; showcase = a motion test with sound is rendered in showcase/
+inferred_method: false  # true = how it is made was inferred from reference reels
+stack:
+  - "Three.js (MeshPhysicalMaterial, iridescence)"
+  - "or Blender"
+cost: "free, local, GPU helps"
+inspired_by:
+  - "mg-styles-15 liquid"
+license: MIT   # frame.js and this pack are original. Nothing from the sources is copied.

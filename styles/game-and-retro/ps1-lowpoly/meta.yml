@@ -1,0 +1,14 @@
+id: ps1-lowpoly
+title: "PS1 low-poly"
+family: game-and-retro
+frame: rendered      # preview.png is rendered by frame.js with one command
+motion: tested       # tested = the author shipped a real video in this look; showcase = a motion test with sound is rendered in showcase/
+inferred_method: false  # true = how it is made was inferred from reference reels
+stack:
+  - "Three.js (in HyperFrames)"
+  - "low render target + nearest-neighbour upscale"
+cost: "free, local, GPU optional"
+inspired_by:
+  - "its-applied-ai: PS1 Game"
+  - "Author low-poly production kit"
+license: MIT   # frame.js and this pack are original. Nothing from the sources is copied.

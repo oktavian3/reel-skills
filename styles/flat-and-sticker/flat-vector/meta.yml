@@ -1,0 +1,14 @@
+id: flat-vector
+title: "Flat vector"
+family: flat-and-sticker
+frame: rendered      # preview.png is rendered by frame.js with one command
+motion: recipe       # tested = the author shipped a real video in this look; showcase = a motion test with sound is rendered in showcase/
+inferred_method: false  # true = how it is made was inferred from reference reels
+stack:
+  - "HyperFrames"
+  - "SVG"
+cost: "free, local"
+inspired_by:
+  - "mg-styles-15 flat vector"
+  - "its-applied-ai.com/r/styles #37 \"Flat Vector\" (paper plane world)"
+license: MIT   # frame.js and this pack are original. Nothing from the sources is copied.

@@ -1,0 +1,12 @@
+id: glow-particles
+title: "Glow particles"
+family: ui-type-abstract
+frame: rendered      # preview.png is rendered by frame.js with one command
+motion: recipe       # tested = the author shipped a real video in this look; showcase = a motion test with sound is rendered in showcase/
+inferred_method: false  # true = how it is made was inferred from reference reels
+stack:
+  - "Three.js points or Canvas additive blending"
+cost: "free, local"
+inspired_by:
+  - "its-applied-ai: particles"
+license: MIT   # frame.js and this pack are original. Nothing from the sources is copied.
