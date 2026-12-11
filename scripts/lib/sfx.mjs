@@ -7,11 +7,11 @@
 // Cue kinds (all times in seconds on the video timeline; vol 0..1, pan -1..1):
 //   boom{size}  thud  whoosh{dur,up}  riser{dur}  blip{f,dur,wave}  tick  pop  coin  snap{pitch}  bonk  swish{dur,up}  chime{notes}
 //   count{n}  go  engine{dur,rpm:[[t,rpm]..]}  rumble{dur}  fire{dur}  sparkle  step  whistle{dur,from,to}  boing  stinger
-//   music{from,to,style:'chip'|'pulse'|'lofi'|'epic',bpm,root,vol}
+//   music{from,to,style:'chip'|'pulse'|'lofi'|'epic'|'synth',bpm,root,vol}
 const SR = 44100, TAU = Math.PI * 2;
 
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-const R = rng(1234);
+let R = rng(1234);                                                          // renderCues starts it again, so a page always sounds the same
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
 const buf = (dur) => new Float32Array(Math.max(1, Math.round(dur * SR)));
@@ -93,6 +93,10 @@ function music({ from = 0, to = 10, style = 'pulse', bpm = 112, root = 45, vol =
       if (st === 0) { const f = midi(r - 12); put(t, svf(mul(sum(osc(beat * 4, f, 'saw'), osc(beat * 4, f * 1.005, 'saw')), (tt) => 0.16 * Math.min(1, tt * 6) * Math.exp(-tt * 0.35)), 'lp', 900)); }
       if (st % 4 === 0) put(t, V.thud(), 0.45 + (st === 0 ? 0.3 : 0));
       if (st % 2 === 1) put(t, mul(osc(beat / 4 * 0.9, midi(r + 36 + scale[(s + bar) % 5]), 'sine'), (tt, u, i) => ad(i, beat / 4 * 0.9 * SR, 0.002, 0.12) * 0.12));
+    } else if (style === 'synth') { // sixteenth-note saw bass, gated pad, snare on two and four
+      put(t, svf(mul(osc(beat / 4, midi(r + (st % 4 === 3 ? 12 : 0)), 'saw'), (tt, u, i) => ad(i, (beat / 4) * SR, 0.003, 0.09) * 0.34), 'lp', 900));
+      if (st % 8 === 0) for (const [n, d] of [[12, 0], [12 + scale[2], 0.07], [19, -0.06]]) put(t, svf(mul(osc(beat * 2, midi(r + n + d), 'saw'), (tt, u) => Math.min(1, tt / 0.05) * (1 - u) * 0.075), 'lp', 2200));
+      if (st % 4 === 0) put(t, V.thud({}).map((x) => x * 0.5)); if (st % 8 === 4) put(t, svf(mul(noise(0.2), (tt) => Math.exp(-tt * 18) * 0.3), 'hp', 1400));
     } else if (style === 'lofi') {
       if (st === 0 || st === 10) put(t, V.thud(), 0.55); if (st === 4 || st === 12) put(t, svf(mul(noise(0.18), (tt) => 0.4 * Math.exp(-tt * 24)), 'bp', 1700, 1));
       if (st % 2 === 0) put(t, mul(svf(noise(0.03), 'hp', 7000), (tt) => 0.1 * Math.exp(-tt * 110)));
@@ -116,12 +120,15 @@ function reverb(L, Rr) {
   const wet = (x, off) => { let y = sum(comb(x, 0.0297 + off, 0.78), comb(x, 0.0371 + off, 0.76), comb(x, 0.0411 + off, 0.74), comb(x, 0.0437 + off, 0.72)); y = ap(y, 0.005, 0.5); y = ap(y, 0.0017 + off / 4, 0.5); return gain(svf(y, 'lp', 5200), 0.16); };
   return [wet(L, 0), wet(Rr, 0.0013)];
 }
+/** every sound name a cue list may use; CUES.music holds the music styles */
+export const CUES = Object.assign([...Object.keys(V), 'music'], { music: ['pulse', 'chip', 'epic', 'synth', 'lofi'] });
 export function renderCues(cues = [], duration = 8, { wet = 1 } = {}) {
+  R = rng(1234);
   const n = Math.round((duration + 0.8) * SR); let L = new Float32Array(n), Rr = new Float32Array(n), M = new Float32Array(n);
   const place = (t, b, vol = 1, pan = 0, send = 0.4) => { const s = Math.round(t * SR), gl = vol * Math.cos((pan + 1) * Math.PI / 4), gr = vol * Math.sin((pan + 1) * Math.PI / 4); for (let i = 0; i < b.length && s + i < n; i++) { if (s + i < 0) continue; L[s + i] += b[i] * gl; Rr[s + i] += b[i] * gr; M[s + i] += b[i] * vol * send; } };
   for (const c of cues) {
     const { t = 0, k, vol = 1, pan = 0, send } = c;
-    if (k === 'music') { const b = music(c); place(c.from ?? t, b, 1, 0, 0.05); continue; }
+    if (k === 'music') { if (c.style && !CUES.music.includes(c.style)) throw new Error('unknown music style: ' + c.style); const b = music(c); place(c.from ?? t, b, 1, 0, 0.05); continue; }
     if (!V[k]) throw new Error('unknown sfx cue: ' + k);
     place(t, V[k](c), vol, pan, send ?? (['boom', 'chime', 'sparkle', 'stinger', 'riser', 'coin', 'go'].includes(k) ? 0.7 : 0.25));
   }

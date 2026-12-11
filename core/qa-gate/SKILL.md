@@ -13,9 +13,9 @@ Two halves. Run both. Report results honestly: if something fails, say so and sh
 node scripts/qa-video.mjs out/my-video.mp4 --sheet out/my-video-sheet.jpg
 ```
 
-When reel-skills is installed as skills, the script is at `<skills-dir>/reel-skills-kit/qa-video.mjs`.
+When reel-skills is installed as skills, the script is at `<skills-dir>/reel-skills-kit/scripts/qa-video.mjs`.
 
-It checks resolution, frame rate, codec, duration, integrated loudness, true peak, frozen picture and black frames. Needs `ffmpeg` and `ffprobe` on PATH. It exits 1 on any FAIL. WARN means a person must decide.
+It expects 1080 x 1920; pass `--size 720x1280` for a smaller draft. It checks resolution, frame rate, codec, duration, integrated loudness, true peak, frozen picture and black frames. Needs `ffmpeg` and `ffprobe` on PATH. It exits 1 on any FAIL. WARN means a person must decide.
 
 Open the contact sheet it writes and actually look at it.
 

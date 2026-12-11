@@ -1,10 +1,10 @@
 # Tooling
 
-A list, not a tutorial. Each tool links to its own docs; check licences before you depend on one.
+The examples in this repo need only Node, Chrome and ffmpeg. This list is for building a style with something else. Check licences before you depend on a tool.
 
 | Job | Tools |
 |---|---|
-| HTML to video renderer | HyperFrames (Apache-2.0), Remotion (check its company licence terms), a headless browser plus ffmpeg |
+| HTML to video renderer | `scripts/render-video.mjs` in this repo, HyperFrames (Apache-2.0), Remotion (check its company licence terms), a headless browser plus ffmpeg |
 | Motion in the browser | GSAP, CSS animations, Web Animations API, Canvas 2D, SVG |
 | 3D in the browser | Three.js, React Three Fiber |
 | 3D offline | Blender (EEVEE and Cycles), Blender MCP (GPL-3.0, link only) |

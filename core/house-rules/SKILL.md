@@ -48,7 +48,7 @@ Backgrounds and decoration may bleed. Information may not.
 
 ## Workflow
 1. Script and voice first. Get word timestamps.
-2. Preview a still of the look (the pack's frame) and get approval.
-3. Build, preview, then render.
+2. Write a storyboard: shot, action and camera for every scene. Render one still per scene and get approval.
+3. Build, look at stills again, then render.
 4. Run the QA gate (`reel-skills-qa-gate`).
 5. Write what went wrong into `reel-skills-failure-log`.

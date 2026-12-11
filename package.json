@@ -1,16 +1,20 @@
 {
   "name": "reel-skills",
-  "version": "0.1.0",
-  "description": "65 video looks for AI agents, each with a proof frame. Free and open.",
+  "version": "0.2.0",
+  "private": true,
+  "description": "65 video styles for AI agents. One story told in every style: art direction, storyboard, code and a rendered example with sound.",
   "license": "MIT",
   "type": "module",
-  "engines": { "node": ">=18" },
+  "engines": { "node": ">=22" },
   "scripts": {
-    "frames": "node scripts/render-frames.mjs",
-    "packs": "node scripts/build-packs.mjs",
-    "gallery": "node scripts/build-gallery.mjs",
+    "play": "node scripts/serve.mjs",
+    "stills": "node scripts/render-story.mjs --all --stills --jobs 4",
+    "videos": "node scripts/render-story.mjs --all --video --jobs 4",
+    "spectrum": "node scripts/build-spectrum.mjs",
+    "check-videos": "node scripts/check-videos.mjs",
+    "build": "node scripts/build.mjs",
+    "images": "node scripts/build.mjs --images",
     "validate": "node scripts/validate.mjs",
-    "test": "node tests/word-captions.test.mjs && node tests/puppet.test.mjs",
-    "build": "node scripts/build-packs.mjs && node scripts/build-gallery.mjs && node scripts/validate.mjs"
+    "test": "node --test tests/*.test.mjs"
   }
 }
