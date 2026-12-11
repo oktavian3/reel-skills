@@ -64,7 +64,7 @@ if (opt('--remux')) {
   if (r.status !== 0) { console.error(r.stderr); process.exit(1); } console.log('remuxed', opt('--out')); ws.close(); cleanup(); process.exit(0);
 }
 const frame = async (t) => {
-  await evaluate(`(async () => { window.renderAt(${t}); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); return 1; })()`);
+  await evaluate(`(async () => { await window.renderAt(${t}); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); return 1; })()`);
   const shot = await send('Page.captureScreenshot', fmt === 'png' ? { format: 'png' } : { format: 'jpeg', quality: 92 });
   return Buffer.from(shot.data, 'base64');
 };

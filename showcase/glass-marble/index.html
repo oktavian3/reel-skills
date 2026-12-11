@@ -1,0 +1,157 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>showcase: why a glass marble flips the world (Blender macro explainer)</title>
+<style>html,body{margin:0;background:#050505;overflow:hidden}canvas{display:block;width:720px;height:1280px}</style>
+<canvas id="c" width="720" height="1280"></canvas>
+<script src="../lib/anim.js"></script>
+<script>
+// A narrated-looking 3D explainer: Blender (Cycles) renders five scenes, this page cuts them together, adds the word-by-word caption, the temperature counter,
+// a flat cartoon host in the corner, a soft bloom, and the sound. The Blender frames are made by marble.py (see README.md); they are not in the repo.
+// Look study only: dark macro 3D, white word-highlight captions at the top, a number counter, a flat host bottom right. The story (why a glass marble flips the world
+// and can burn paper), the scenes, the script, the dummy host ("Mochi") and the sound are all original.
+window.onerror = (m) => { window.__error = m; };
+const { clamp, lerp, E, K, rng } = AN;
+const W = 720, H = 1280, FPS = 30, RFPS = 15, NFR = 457, DURATION = 30.5;
+const cv = document.getElementById('c'), ctx0 = cv.getContext('2d'); let ctx = ctx0;
+const INK = '#111111', MONO = 'Consolas,"Courier New",monospace', SANS = '"Segoe UI Semibold","Segoe UI","Helvetica Neue",Arial,sans-serif';
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const dotPat = (() => { const c = mk(7, 7), x = c.getContext('2d'); x.fillStyle = 'rgba(17,17,17,0.85)'; x.beginPath(); x.arc(3.5, 3.5, 1.5, 0, 6.2832); x.fill(); return ctx0.createPattern(c, 'repeat'); })();
+const rr = (c, x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
+
+// ------------------------------------------------------------------------------------------------ the story: scene starts (s), captions with *emphasis*
+const STARTS = [0, 7.0, 13.0, 19.0, 25.0];                       // hero, flip, rays, fire, pile
+const SCENE_FIRST = [0, 105, 195, 285, 375];                     // first Blender frame of each scene (15 fps)
+const CAPS = [
+  [0.25, 2.5, 'A marble is a ball of *glass.*'],
+  [2.7, 4.9, 'And glass *bends* light.'],
+  [5.1, 6.9, 'Watch what that *does.*'],
+  [7.2, 9.7, 'Look through it, and the *world* flips.'],
+  [9.9, 12.8, 'Up is down. Left is *right.*'],
+  [13.2, 15.7, 'Light slows down inside *glass.*'],
+  [15.9, 18.8, 'So every ray turns toward *one spot.*'],
+  [19.2, 21.7, 'That spot sits just *behind* the ball.'],
+  [21.9, 24.8, 'Put paper there, and the sun can *burn* it.'],
+  [25.3, 27.7, 'So never leave marbles in a *sunny* window.'],
+  [27.9, 30.2, 'Each one holds a tiny upside-down *world.*'],
+];
+const words = (c) => { const [a, z, txt] = c, toks = txt.split(' ').map((w) => ({ w: w.replace(/\*/g, ''), em: w.includes('*') })), n = toks.length; toks.forEach((tk, i) => { tk.t = a + (z - a) * 0.92 * (i / n); }); return toks; };
+const CW = CAPS.map(words);
+const WORDS = CW.flat().map((w) => w.t), EMPH = CW.flat().filter((w) => w.em).map((w) => w.t);
+const SPEAK = CAPS.map(([a, z]) => [a, z]);
+const speaking = (t) => SPEAK.some(([a, b]) => t >= a && t < b);
+const HOPS = EMPH.filter((_, i) => i % 2 === 0).map((t) => t + 0.02);
+const POSES = [[0, 'rest'], [7.2, 'explain'], [9.9, 'point'], [13.2, 'explain'], [15.9, 'point'], [19.2, 'explain'], [21.9, 'point'], [25.3, 'up'], [27.9, 'explain'], [29.6, 'thumbs']];
+// ---- the rig: a dummy host built from parts (not a real person or any series character)
+const SKIN = '#f3c9a5', HAIR = '#1d2b5a', JACKET = '#f2e8d4', TEAL = '#2aa9a0', PINK = '#ff7aa6';
+const POSE = { rest: { L: [0.28, 0.35], R: [-0.28, -0.35] }, explain: { L: [0.5, 1.9], R: [-0.3, -0.4] }, point: { L: [1.75, 1.45], R: [-0.3, -0.35] }, up: { L: [0.4, 0.5], R: [-2.5, -2.4] }, thumbs: { L: [0.5, 1.6], R: [-2.3, -2.0] } };
+const poseAt = (t) => { let i = 0; for (let k = 0; k < POSES.length; k++) if (t >= POSES[k][0]) i = k; const cur = POSES[i][1], prev = POSES[Math.max(0, i - 1)][1], u = E.inOut(clamp((t - POSES[i][0]) / 0.28)); return { L: [lerp(POSE[prev].L[0], POSE[cur].L[0], u), lerp(POSE[prev].L[1], POSE[cur].L[1], u)], R: [lerp(POSE[prev].R[0], POSE[cur].R[0], u), lerp(POSE[prev].R[1], POSE[cur].R[1], u)] }; };
+const mouthAt = (t) => { if (!speaking(t)) return 0; const k = Math.floor(t * 9.5), r = (Math.sin(k * 12.9898) * 43758.5453) % 1; return Math.abs(r) < 0.18 ? 0 : Math.abs(r) < 0.5 ? 1 : Math.abs(r) < 0.8 ? 2 : 3; };
+function limb(a, b, w, col) { ctx.lineCap = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = w + 5; ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); }
+function arm(sx, ang, t, sleeve) { const sh = [sx * 96, -148], u = 92, f = 84, a1 = ang[0] * sx * -1 * -1, e = [sh[0] + Math.sin(sx * ang[0]) * u * 1, sh[1] + Math.cos(ang[0]) * u], h = [e[0] + Math.sin(sx * ang[1]) * f, e[1] + Math.cos(ang[1]) * f];
+  limb(sh, e, 30, sleeve); limb(e, h, 25, sleeve); ctx.fillStyle = SKIN; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(h[0], h[1], 15, 0, 6.2832); ctx.fill(); ctx.stroke(); return h; }
+function host(c, t) { ctx = c; c.save(); c.translate(553, 1175);
+  const idle = { b: 1 + 0.014 * Math.sin(t * 4.5), sway: 0.016 * Math.sin(t * 2.2), hx: 6 * Math.sin(t * 3.7), hr: 0.04 * Math.sin(t * 3.7) };
+  let lift = 0, tilt = 0; if (speaking(t)) { const ph = t * 9.5; lift = (Math.abs(Math.sin(ph * 0.5)) * 8 + 2); tilt = 0.02 * Math.sin(ph * 0.5 * 1.7); }
+  let nod = 0; for (const e of EMPH) if (t > e && t < e + 0.34) nod = Math.sin((t - e) / 0.34 * Math.PI) * 0.08;
+  let hop = 0; for (const h of HOPS) if (t > h && t < h + 0.4) hop = Math.sin((t - h) / 0.4 * Math.PI) * 18;
+  c.translate(0, -hop); c.rotate(idle.sway); c.scale(1, idle.b);
+  const pose = poseAt(t), blinkPh = (t % 3.3); const blink = blinkPh < 0.14 ? 1 : 0;
+  // back arm (screen-right), torso, front arm
+  const aR = arm(1, [-pose.R[0], -pose.R[1]], t, JACKET);
+  ctx.lineJoin = 'round'; ctx.fillStyle = JACKET; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-96, -150); ctx.quadraticCurveTo(0, -178, 96, -150); ctx.lineTo(120, 140); ctx.lineTo(-120, 140); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = TEAL; ctx.beginPath(); ctx.moveTo(-34, -164); ctx.lineTo(0, -128); ctx.lineTo(34, -164); ctx.lineTo(24, -176); ctx.lineTo(0, -156); ctx.lineTo(-24, -176); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, -128); ctx.lineTo(0, 140); ctx.lineWidth = 2.4; ctx.stroke();
+  ctx.fillStyle = PINK; rr(ctx, 40, -90, 34, 26, 6); ctx.fill(); ctx.lineWidth = 2.4; ctx.stroke();
+  const aL = arm(-1, [pose.L[0], pose.L[1]], t, JACKET);
+  ctx.fillStyle = SKIN; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.fillRect(-14, -182, 28, 30); ctx.strokeRect(-14, -182, 28, 30);
+  // head
+  ctx.save(); ctx.translate(idle.hx * 0.3, -215 - lift * 0.6); ctx.rotate(idle.hr * 0.5 + tilt + nod * 0.4); ctx.translate(0, nod * 90);
+  ctx.fillStyle = HAIR; ctx.beginPath(); ctx.ellipse(0, 6, 76, 82, 0, 0, 6.2832); ctx.fill(); ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = SKIN; ctx.beginPath(); ctx.ellipse(0, 10, 58, 66, 0, 0, 6.2832); ctx.fill(); ctx.stroke(); for (const sx of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sx * 58, 12, 9, 13, 0, 0, 6.2832); ctx.fill(); ctx.stroke(); }
+  ctx.fillStyle = HAIR; ctx.beginPath(); ctx.moveTo(-62, 0); ctx.quadraticCurveTo(-60, -66, 0, -72); ctx.quadraticCurveTo(60, -66, 62, 0); ctx.quadraticCurveTo(30, -34, 6, -26); ctx.quadraticCurveTo(-30, -40, -62, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = TEAL; rr(ctx, 40, -34, 22, 10, 5); ctx.fill(); ctx.lineWidth = 2.4; ctx.stroke();
+  const ey = 8, gaze = 3 * Math.sin(t * 1.3); for (const sx of [-1, 1]) { const ex = sx * 26; if (blink) { ctx.lineWidth = 3.4; ctx.beginPath(); ctx.moveTo(ex - 11, ey); ctx.lineTo(ex + 11, ey); ctx.stroke(); } else { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(ex, ey, 12, 14, 0, 0, 6.2832); ctx.fill(); ctx.lineWidth = 2.4; ctx.stroke(); ctx.fillStyle = '#2b3a78'; ctx.beginPath(); ctx.arc(ex + gaze * 0.6, ey + 2, 7.2, 0, 6.2832); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ex + gaze * 0.6 - 2, ey - 1, 2.2, 0, 6.2832); ctx.fill(); }
+    ctx.strokeStyle = PINK; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.arc(ex, ey, 20, 0, 6.2832); ctx.stroke(); ctx.strokeStyle = INK; ctx.lineWidth = 3; const bu = EMPH.some((e) => t > e - 0.05 && t < e + 0.3) ? 6 : 0; ctx.beginPath(); ctx.moveTo(ex - 11, ey - 26 - bu); ctx.lineTo(ex + 11, ey - 28 - bu); ctx.stroke(); }
+  ctx.strokeStyle = PINK; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.moveTo(-6, ey); ctx.lineTo(6, ey); ctx.stroke(); ctx.strokeStyle = INK;
+  ctx.fillStyle = 'rgba(255,122,166,0.4)'; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sx * 38, 34, 10, 6, 0, 0, 6.2832); ctx.fill(); }
+  const m = mouthAt(t), my = 46; ctx.lineWidth = 3; ctx.fillStyle = '#8a2a2a'; if (m === 0) { ctx.beginPath(); ctx.moveTo(-12, my); ctx.quadraticCurveTo(0, my + (t > DURATION - 2 ? 12 : 6), 12, my); ctx.stroke(); } else { const hh = [0, 7, 12, 17][m], ww = [0, 9, 13, 16][m]; ctx.beginPath(); ctx.ellipse(0, my + hh * 0.4, ww, hh, 0, 0, 6.2832); ctx.fill(); ctx.stroke(); }
+  ctx.restore(); c.restore(); return { aR, aL }; }
+
+
+function drawHost(t) {
+  const u = E.out3(clamp((t - 6.9) / 0.5)); if (u <= 0) return;
+  const s = 0.92, hc = mk(W, H), c = hc.getContext('2d'); c.save(); c.translate(585 - s * 553, 1345 - s * 1175 + (1 - u) * 330); c.scale(s, s); host(c, t); c.restore(); ctx = ctx0;
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6; ctx.drawImage(hc, 0, 0); ctx.restore();
+}
+
+// ------------------------------------------------------------------------------------------------ frames (Blender renders at 15 fps, blended up to 30)
+const cache = new Map();
+function frameImg(i) { i = clamp(i, 0, NFR - 1); let im = cache.get(i); if (!im) { im = new Image(); im.src = 'frames/f' + String(i).padStart(4, '0') + '.jpg'; cache.set(i, im); } return im; }
+async function ready(im) { if (!im.complete) await new Promise((r) => { im.onload = r; im.onerror = r; }); try { await im.decode(); } catch {} return im; }
+const post = mk(W, H), pctx = post.getContext('2d'), glow = mk(W / 4, H / 4), gctx = glow.getContext('2d');
+const grain = []; for (let k = 0; k < 4; k++) { const c = mk(180, 320), g = c.getContext('2d'), d = g.createImageData(180, 320), r = rng(77 + k); for (let i = 0; i < d.data.length; i += 4) { const v = 128 + (r() - 0.5) * 120; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } g.putImageData(d, 0, 0); grain.push(c); }
+
+function captionLayer(t) {
+  const idx = CAPS.findIndex(([a, z]) => t >= a - 0.05 && t < z + 0.55); if (idx < 0) return;
+  const [a, z] = CAPS[idx], toks = CW[idx], fadeIn = E.out3(clamp((t - a + 0.05) / 0.15)), fadeOut = 1 - E.inOut(clamp((t - z - 0.15) / 0.4)), al = fadeIn * fadeOut;
+  ctx.save(); ctx.font = `600 34px ${SANS}`; ctx.textBaseline = 'alphabetic';
+  const sp = ctx.measureText(' ').width, wd = toks.map((k) => ctx.measureText(k.w).width), maxW = 600, rows = [[]]; let cur = 0;
+  toks.forEach((k, i) => { if (cur + wd[i] > maxW && rows[rows.length - 1].length) { rows.push([]); cur = 0; } rows[rows.length - 1].push(i); cur += wd[i] + sp; });
+  rows.forEach((row, ri) => {
+    const rw = row.reduce((s, i) => s + wd[i], 0) + sp * (row.length - 1); let x = W / 2 - rw / 2; const y = 92 + ri * 44;
+    row.forEach((i) => { const k = toks[i], on = t >= k.t, pop = on ? E.out3(clamp((t - k.t) / 0.12)) : 0; ctx.globalAlpha = al * (on ? 1 : 0.42);
+      ctx.shadowColor = 'rgba(0,0,0,0.7)'; ctx.shadowBlur = 8; ctx.fillStyle = on && k.em ? '#ffd24a' : '#ffffff'; ctx.font = `${on ? 700 : 500} 34px ${SANS}`; ctx.fillText(k.w, x, y - 3 * pop); x += wd[i] + sp; });
+  });
+  ctx.restore();
+}
+function pill(al) { ctx.save(); ctx.globalAlpha = al * 0.6; ctx.fillStyle = '#05070c'; ctx.beginPath(); ctx.roundRect(W / 2 - 190, 198, 380, 118, 26); ctx.fill(); ctx.restore(); }
+function bigNumber(txt, unit, al, col) { ctx.save(); ctx.globalAlpha = al; ctx.textAlign = 'center'; ctx.font = `700 76px ${SANS}`; ctx.shadowColor = 'rgba(0,0,0,0.65)'; ctx.shadowBlur = 14; ctx.fillStyle = col; const tw = ctx.measureText(txt).width; ctx.fillText(txt, W / 2 - 18, 296); ctx.font = `600 32px ${SANS}`; ctx.textAlign = 'left'; ctx.fillText(unit, W / 2 - 18 + tw / 2 + 10, 296); ctx.restore(); }
+function counter(t) {
+  // refractive index of glass, counted up as the caption says "light slows down inside glass"
+  if (t > 13.3 && t < 18.6) { const p = clamp((t - 13.6) / 2.2), v = lerp(1, 1.5, E.inOut(p)).toFixed(2), al = E.out3(clamp((t - 13.3) / 0.3)) * (1 - E.inOut(clamp((t - 18.1) / 0.5))); pill(al); ctx.save(); ctx.globalAlpha = al * 0.8; ctx.textAlign = 'center'; ctx.font = `600 20px ${MONO}`; ctx.fillStyle = '#cfd6e6'; ctx.fillText('REFRACTIVE INDEX', W / 2, 232); ctx.restore(); bigNumber('n = ' + v, '', al, '#ffe9a8'); }
+  // paper temperature while the spot burns
+  if (t > 21.3 && t < 24.9) { const p = clamp((t - 21.6) / 2.6), v = Math.round(lerp(25, 230, E.inOut(p))), al = E.out3(clamp((t - 21.3) / 0.3)) * (1 - E.inOut(clamp((t - 24.5) / 0.4))), heat = p; pill(al); ctx.save(); ctx.globalAlpha = al * 0.8; ctx.textAlign = 'center'; ctx.font = `600 20px ${MONO}`; ctx.fillStyle = '#cfd6e6'; ctx.fillText('PAPER TEMPERATURE', W / 2, 232); ctx.restore(); bigNumber(String(v), '\u00B0C', al, `rgb(255,${Math.round(255 - 130 * heat)},${Math.round(255 - 200 * heat)})`); }
+}
+function endTag(t) { if (t < 28.8) return; const al = E.out3(clamp((t - 28.8) / 0.5)); ctx.save(); ctx.globalAlpha = al * 0.9; ctx.font = `600 22px ${MONO}`; ctx.fillStyle = '#fff'; ctx.shadowColor = 'rgba(0,0,0,0.7)'; ctx.shadowBlur = 8; ctx.fillText('made with reel-skills', 28, 1240); ctx.restore(); }
+
+window.renderAt = async (t) => {
+  t = clamp(t, 0, DURATION - 1 / FPS); ctx = ctx0; ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const f = t * RFPS, i0 = Math.floor(f); let a = f - i0; const i1 = SCENE_FIRST.includes(i0 + 1) || i0 + 1 >= NFR ? i0 : i0 + 1; if (i1 === i0) a = 0;
+  const A = await ready(frameImg(i0)), B = a > 0.02 ? await ready(frameImg(i1)) : null; for (let k = 2; k < 6; k++) frameImg(i0 + k); for (const key of cache.keys()) if (key < i0 - 3) cache.delete(key);
+  // scene-start whip: a short blur that clears over 0.14 s
+  let si = 0; for (let k = 0; k < STARTS.length; k++) if (t >= STARTS[k]) si = k; const ws = clamp((t - STARTS[si]) / 0.14), blur = si ? (1 - E.out3(ws)) * 16 : 0;
+  pctx.clearRect(0, 0, W, H); pctx.imageSmoothingQuality = 'high'; pctx.filter = blur > 0.3 ? `blur(${blur.toFixed(1)}px)` : 'none';
+  pctx.globalAlpha = 1; if (A.naturalWidth) pctx.drawImage(A, 0, 0, W, H); if (B && B.naturalWidth) { pctx.globalAlpha = a; pctx.drawImage(B, 0, 0, W, H); } pctx.globalAlpha = 1; pctx.filter = 'none';
+  ctx.drawImage(post, 0, 0);
+  // bloom: a blurred copy added back at low strength
+  gctx.clearRect(0, 0, W / 4, H / 4); gctx.drawImage(post, 0, 0, W / 4, H / 4); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.2; ctx.filter = 'blur(10px) brightness(1.0) contrast(1.35)'; ctx.drawImage(glow, 0, 0, W, H); ctx.restore();
+  // soft vignette and grain
+  const vg = ctx.createRadialGradient(W / 2, H * 0.48, H * 0.36, W / 2, H * 0.5, H * 0.78); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.5)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+  const top = ctx.createLinearGradient(0, 0, 0, 250); top.addColorStop(0, 'rgba(0,0,0,0.55)'); top.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = top; ctx.fillRect(0, 0, W, 250);
+  ctx.save(); ctx.globalCompositeOperation = 'overlay'; ctx.globalAlpha = 0.14; ctx.drawImage(grain[Math.floor(t * 24) % 4], 0, 0, W, H); ctx.restore();
+  counter(t); drawHost(t); captionLayer(t); endTag(t);
+  if (t < 0.25) { ctx.fillStyle = `rgba(0,0,0,${1 - t / 0.25})`; ctx.fillRect(0, 0, W, H); }
+  if (t > DURATION - 0.5) { ctx.fillStyle = `rgba(0,0,0,${(t - DURATION + 0.5) / 0.5})`; ctx.fillRect(0, 0, W, H); }
+};
+
+// ------------------------------------------------------------------------------------------------ sound
+const cues = [], C = (c) => cues.push(c);
+C({ k: 'music', from: 0, to: DURATION, style: 'pulse', bpm: 84, root: 38, vol: 0.2 });
+C({ t: 0.15, k: 'chime', notes: [79, 84, 88], vol: 0.3 }); C({ t: 0.2, k: 'sparkle', vol: 0.3 });
+WORDS.forEach((w) => C({ t: w, k: 'tick', vol: 0.15 }));
+STARTS.slice(1).forEach((s) => { C({ t: s - 0.12, k: 'whoosh', dur: 0.4, up: true, vol: 0.42 }); C({ t: s, k: 'thud', vol: 0.5 }); });
+// flip: the camera pulls back and the poster appears around the ball
+C({ t: 8.2, k: 'riser', dur: 2.2, vol: 0.2 }); C({ t: 10.5, k: 'boing', vol: 0.25 }); C({ t: 11.0, k: 'sparkle', vol: 0.25 });
+// rays: they fall in, bend, and meet
+for (let k = 0; k < 6; k++) C({ t: 13.5 + k * 0.28, k: 'blip', f: 900 + 120 * k, dur: 0.05, wave: 'sine', vol: 0.1 });
+C({ t: 14.3, k: 'whoosh', dur: 1.3, up: false, vol: 0.3 }); C({ t: 16.7, k: 'riser', dur: 1.2, vol: 0.25 }); C({ t: 17.9, k: 'boom', size: 0.4, vol: 0.5 }); C({ t: 17.92, k: 'sparkle', vol: 0.4 });
+// fire: a rising hiss, the paper catches
+C({ t: 19.6, k: 'rumble', dur: 5.4, vol: 0.28 }); C({ t: 20.4, k: 'fire', dur: 4.4, vol: 0.28 }); C({ t: 21.6, k: 'riser', dur: 2.6, vol: 0.22 }); C({ t: 24.4, k: 'boom', size: 0.45, vol: 0.5 });
+[22.4, 22.9, 23.3, 23.9].forEach((t) => C({ t, k: 'tick', vol: 0.3 }));
+// pile and the end
+C({ t: 25.1, k: 'sparkle', vol: 0.35 }); C({ t: 25.3, k: 'chime', notes: [72, 76, 79, 84], vol: 0.35 });
+[26.1, 26.6, 27.0, 27.4].forEach((t) => C({ t, k: 'blip', f: 1500 + 200 * (t % 3), dur: 0.05, wave: 'sine', vol: 0.1 }));
+C({ t: 28.9, k: 'riser', dur: 1.0, vol: 0.25 }); C({ t: 29.7, k: 'stinger', vol: 0.5 });
+HOPS.forEach((t) => C({ t, k: 'bonk', vol: 0.1 }));
+window.SHOWCASE = { duration: DURATION, fps: FPS, cues };
+Promise.all([ready(frameImg(0)), ready(frameImg(1))]).then(() => { window.__ready = true; });
+</script>
