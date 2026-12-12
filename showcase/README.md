@@ -1,4 +1,4 @@
-# Showcase: one story, 65 styles
+# Showcase: one story, 66 styles
 
 A style is easier to judge when the subject stays the same. So every pack tells the same story, and only the style changes.
 
@@ -38,7 +38,7 @@ The hero may be rebuilt in bricks, clay, letters or dots, but it keeps its parts
 node scripts/render-story.mjs cut-paper --sheet out/look.jpg      # 12 moments on one sheet: look here first
 node scripts/render-story.mjs cut-paper --stills --video          # preview, thumbnail, storyboard and video
 node scripts/render-story.mjs --family game-and-retro --video     # one family
-npm run videos                                                    # all 65 (about 40 minutes on a laptop with a GTX 1650)
+npm run videos                                                    # all 66 (about 40 minutes on a laptop with a GTX 1650)
 npm run check-videos                                              # measure them, write catalog/qa.json
 ```
 

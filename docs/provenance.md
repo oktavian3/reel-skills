@@ -48,6 +48,7 @@ Where each look comes from. Nothing from a source is copied: no code, art, foota
 | [`shape-morph`](../styles/flat-and-sticker/shape-morph/) | showcase | research list | mg-styles-15 shape morph |
 | [`sticker-explainer`](../styles/flat-and-sticker/sticker-explainer/) | showcase | research list | mg-styles-15 sticker explainer |
 | [`stickman`](../styles/flat-and-sticker/stickman/) | showcase | raw entry #42 | directing-stickman-videos (external skill, link only); its-applied-ai.com/r/styles #42 "Stickman" (rocket launch) |
+| [`tool-reel-host`](../styles/flat-and-sticker/tool-reel-host/) | showcase | repo / library | The common creator format of numbered tool cards, a host in the corner, a progress bar, karaoke captions and a comment-a-keyword call to action, drawn here with an original dummy host. |
 | [`variety-captions`](../styles/flat-and-sticker/variety-captions/) | showcase | research list | mg-styles-15 variety captions |
 
 ## Game & retro eras

@@ -2,7 +2,7 @@
   "name": "reel-skills",
   "version": "0.2.0",
   "private": true,
-  "description": "65 video styles for AI agents. One story told in every style: art direction, storyboard, code and a rendered example with sound.",
+  "description": "66 video styles for AI agents. One story told in every style: art direction, storyboard, code and a rendered example with sound.",
   "license": "MIT",
   "type": "module",
   "engines": { "node": ">=22" },

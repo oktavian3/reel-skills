@@ -1,6 +1,6 @@
 # Choose a style
 
-**By topic:** the table in [router/choose-style/SKILL.md](../router/choose-style/SKILL.md) covers all 65 styles, from "a price over time" to "a city at night". An agent with the skill `reel-skills-choose-style` asks you the questions and does it for you.
+**By topic:** the table in [router/choose-style/SKILL.md](../router/choose-style/SKILL.md) covers all 66 styles, from "a price over time" to "a city at night". An agent with the skill `reel-skills-choose-style` asks you the questions and does it for you.
 
 **By eye:** `npm run play`, show a whole family, jump to the same beat in all of them. Or scroll through [all storyboards](storyboards.md).
 

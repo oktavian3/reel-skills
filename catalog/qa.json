@@ -1,5 +1,5 @@
 {
- "date": "2026-12-11",
+ "date": "2026-12-12",
  "videos": {
   "ascii-art": {
    "verdict": "pass",
@@ -610,6 +610,16 @@
    "megabytes": 1.1,
    "lufs": -14.6,
    "peak": -2.9
+  },
+  "tool-reel-host": {
+   "verdict": "pass",
+   "width": 720,
+   "height": 1280,
+   "fps": 30,
+   "seconds": 24,
+   "megabytes": 1.8,
+   "lufs": -14.4,
+   "peak": -2.8
   },
   "ui-launch": {
    "verdict": "pass",

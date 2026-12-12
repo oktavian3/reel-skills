@@ -438,6 +438,23 @@ window.STYLES = {
    ]
   },
   {
+   "id": "tool-reel-host",
+   "family": "flat-and-sticker",
+   "title": "Tool reel with a host",
+   "tagline": "A creator's tool roundup: numbered cards with hard shadows, a progress bar, karaoke captions and a robot host who reacts to every card.",
+   "concept": "The roundup as a game show: six tools are six rounds, the progress bar counts them and a robot host reacts to each one. The rocket's whole journey becomes a toolbox: ask, fuel, push, lean, drop, fall.",
+   "palette": [
+    "#1d2433",
+    "#fff9ec",
+    "#ffd166",
+    "#2ec4b6",
+    "#ff6b5e",
+    "#4d8bff",
+    "#8a6bf0",
+    "#5dd68a"
+   ]
+  },
+  {
    "id": "variety-captions",
    "family": "flat-and-sticker",
    "title": "Variety-show captions",

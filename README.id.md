@@ -1,6 +1,6 @@
 # reel-skills (Bahasa Indonesia)
 
-**65 gaya video untuk agen AI. Satu cerita pendek, diceritakan 65 kali, supaya kelihatan apa yang sebenarnya dilakukan tiap gaya.**
+**66 gaya video untuk agen AI. Satu cerita pendek, diceritakan 66 kali, supaya kelihatan apa yang sebenarnya dilakukan tiap gaya.**
 
 Tiap pack gaya berisi contoh video 24 detik bersuara yang sudah jadi, kode yang menggambarnya, arahan visual, storyboard enam adegan, dan `SKILL.md` yang dibaca agenmu. Gratis, lisensi MIT, tanpa paket npm.
 
@@ -29,8 +29,8 @@ Lalu minta: "Buatkan video vertikal 35 detik tentang kenapa kapal bisa mengapung
 
 ## Isi
 
-- **65 pack gaya** dalam 7 keluarga: data dan grafik, kertas dan cetak, flat dan stiker, game dan retro, 3D, antarmuka dan abstrak, pixel dan ASCII. Lihat [galeri](docs/gallery.md) atau [semua storyboard](docs/storyboards.md).
-- **65 video jadi** di [showcase/rocket/](showcase/rocket/), plus halaman pembanding dan pemutar langsung.
+- **66 pack gaya** dalam 7 keluarga: data dan grafik, kertas dan cetak, flat dan stiker, game dan retro, 3D, antarmuka dan abstrak, pixel dan ASCII. Lihat [galeri](docs/gallery.md) atau [semua storyboard](docs/storyboards.md).
+- **66 video jadi** di [showcase/rocket/](showcase/rocket/), plus halaman pembanding dan pemutar langsung.
 - **Naskah induk** di [story/rocket.js](story/rocket.js): kalimat, waktu, dan sumber fakta. Semua gaya mengikutinya.
 - **Template** yang langsung jalan untuk ceritamu sendiri.
 - **Skill inti**: aturan dasar, pemeriksaan akhir, catatan kegagalan, caption per kata, karakter di pojok, pemilih gaya.

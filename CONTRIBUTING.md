@@ -39,7 +39,7 @@ A pack that lists the same colours it does not use, or says "smooth animation", 
 ## Other places
 
 - **Failure log:** one line in `core/failure-log/SKILL.md`: symptom, cause, fix.
-- **The brief** (`story/rocket.js`) changes all 65 videos. Open an issue first.
+- **The brief** (`story/rocket.js`) changes all 66 videos. Open an issue first.
 - **The kit:** anything you change in `kit/` can change every style. Render a contact sheet of all packs before and after.
 
 ## Code style

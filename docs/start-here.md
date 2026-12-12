@@ -1,6 +1,6 @@
 # Start here
 
-reel-skills is a catalogue of 65 video styles that an AI agent, or you, can build with code. To make the styles comparable, every one of them tells the same 24 second story: how a rocket reaches orbit.
+reel-skills is a catalogue of 66 video styles that an AI agent, or you, can build with code. To make the styles comparable, every one of them tells the same 24 second story: how a rocket reaches orbit.
 
 ## Look
 
