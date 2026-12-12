@@ -23,7 +23,7 @@ flowchart LR
 
 | Folder | Role | Edit by hand? |
 |---|---|---|
-| `story/` | the master brief | yes, it changes all 65 videos |
+| `story/` | the master brief | yes, it changes all 66 videos |
 | `kit/` | browser runtime. `story-kit.js` (clock, 2D, captions, transitions, cues), `story-3d.js` (three.js layer), `pixel-font.js` (5 x 7 bitmap font), `word-captions.js` (word highlight for other renderers), `vendor/` (three.js, pixelfx) | yes |
 | `styles/<family>/<id>/` | the packs | `pack.json` and `story.js` yes, the rest is generated or rendered |
 | `showcase/` | player, comparison page, videos | `styles.js` is generated |
@@ -57,7 +57,7 @@ flowchart LR
 |---|---|---|
 | `npm run validate` | Node | every pack is complete, its colours are the ones in its code, six directed scenes, no empty phrases, known sound names, links work, generated files are current, no private names |
 | `npm test` | Node | the brief, the ascent curve, the synth, the installer, the local server, the caption helper, the puppet maths |
-| `npm run check-videos` | ffmpeg | resolution, frame rate, codec, length, loudness, true peak, black and frozen picture of all 65 videos |
+| `npm run check-videos` | ffmpeg | resolution, frame rate, codec, length, loudness, true peak, black and frozen picture of all 66 videos |
 
 The first two run in CI on every push.
 

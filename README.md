@@ -1,6 +1,6 @@
 # reel-skills
 
-**65 video styles for AI agents. One short story, told 65 times, so you can see what each style really does.**
+**66 video styles for AI agents. One short story, told 66 times, so you can see what each style really does.**
 
 Every style pack holds a working 24 second example with sound, the code that draws it, its art direction, a six-scene storyboard, and a `SKILL.md` your agent can read. Free, MIT licensed, no npm packages.
 
@@ -31,8 +31,8 @@ Then ask: *"Make a 35 second vertical video about why ships float, in the cut pa
 
 | | |
 |---|---|
-| [styles/](styles/) | 65 packs in 7 families. Each one: `README.md`, `SKILL.md`, `story.js`, `pack.json`, preview, storyboard |
-| [showcase/](showcase/) | the 65 finished videos, the side-by-side page and the live player |
+| [styles/](styles/) | 66 packs in 7 families. Each one: `README.md`, `SKILL.md`, `story.js`, `pack.json`, preview, storyboard |
+| [showcase/](showcase/) | the 66 finished videos, the side-by-side page and the live player |
 | [story/rocket.js](story/rocket.js) | the master brief: script, timing, facts with sources. Every style follows it |
 | [kit/](kit/) | the small runtime the packs share: clock, captions, transitions, sound cues, the rocket's shape in 2D and 3D |
 | [template/](template/) | a working starter for your own story |
@@ -43,7 +43,7 @@ Then ask: *"Make a 35 second vertical video about why ships float, in the cut pa
 ## Gallery
 
 <!-- gallery:start -->
-**65 styles, one story.** Every picture is a frame of the same 24 second rocket story, drawn by the code in this repo. Click a picture for the art direction, the storyboard and the video.
+**66 styles, one story.** Every picture is a frame of the same 24 second rocket story, drawn by the code in this repo. Click a picture for the art direction, the storyboard and the video.
 
 ### Data & charts (10)
 
@@ -63,13 +63,13 @@ Things that look cut, inked, chalked or drafted by a person.
 <tr><td align="center" valign="top" width="20%"><a href="styles/paper-and-print/ink-zine/"><img src="styles/paper-and-print/ink-zine/thumb.jpg" width="150" alt="Ink zine (riso)"></a><br><sub><b>Ink zine (riso)</b></sub></td><td align="center" valign="top" width="20%"><a href="styles/paper-and-print/paper-relief-map/"><img src="styles/paper-and-print/paper-relief-map/thumb.jpg" width="150" alt="Paper relief map"></a><br><sub><b>Paper relief map</b></sub></td><td align="center" valign="top" width="20%"><a href="styles/paper-and-print/retro-collage/"><img src="styles/paper-and-print/retro-collage/thumb.jpg" width="150" alt="Retro collage"></a><br><sub><b>Retro collage</b></sub></td><td align="center" valign="top" width="20%"><a href="styles/paper-and-print/single-line-art/"><img src="styles/paper-and-print/single-line-art/thumb.jpg" width="150" alt="Single line art"></a><br><sub><b>Single line art</b></sub></td><td align="center" valign="top" width="20%"><a href="styles/paper-and-print/vox-editorial/"><img src="styles/paper-and-print/vox-editorial/thumb.jpg" width="150" alt="Vox editorial collage"></a><br><sub><b>Vox editorial collage</b></sub></td></tr>
 </table>
 
-### Flat, sticker & explainer (8)
+### Flat, sticker & explainer (9)
 
 Bold shapes, cartoon logic, fast readable explainers.
 
 <table>
 <tr><td align="center" valign="top" width="20%"><a href="styles/flat-and-sticker/bauhaus-beat/"><img src="styles/flat-and-sticker/bauhaus-beat/thumb.jpg" width="150" alt="Bauhaus beat"></a><br><sub><b>Bauhaus beat</b></sub></td><td align="center" valign="top" width="20%"><a href="styles/flat-and-sticker/cartoon-explainer/"><img src="styles/flat-and-sticker/cartoon-explainer/thumb.jpg" width="150" alt="Cartoon explainer"></a><br><sub><b>Cartoon explainer</b></sub></td><td align="center" valign="top" width="20%"><a href="styles/flat-and-sticker/flat-vector/"><img src="styles/flat-and-sticker/flat-vector/thumb.jpg" width="150" alt="Flat vector"></a><br><sub><b>Flat vector</b></sub></td><td align="center" valign="top" width="20%"><a href="styles/flat-and-sticker/isometric-2-5d/"><img src="styles/flat-and-sticker/isometric-2-5d/thumb.jpg" width="150" alt="Isometric 2.5D"></a><br><sub><b>Isometric 2.5D</b></sub></td><td align="center" valign="top" width="20%"><a href="styles/flat-and-sticker/shape-morph/"><img src="styles/flat-and-sticker/shape-morph/thumb.jpg" width="150" alt="Shape morph"></a><br><sub><b>Shape morph</b></sub></td></tr>
-<tr><td align="center" valign="top" width="20%"><a href="styles/flat-and-sticker/sticker-explainer/"><img src="styles/flat-and-sticker/sticker-explainer/thumb.jpg" width="150" alt="Sticker explainer"></a><br><sub><b>Sticker explainer</b></sub></td><td align="center" valign="top" width="20%"><a href="styles/flat-and-sticker/stickman/"><img src="styles/flat-and-sticker/stickman/thumb.jpg" width="150" alt="Stickman"></a><br><sub><b>Stickman</b></sub></td><td align="center" valign="top" width="20%"><a href="styles/flat-and-sticker/variety-captions/"><img src="styles/flat-and-sticker/variety-captions/thumb.jpg" width="150" alt="Variety-show captions"></a><br><sub><b>Variety-show captions</b></sub></td></tr>
+<tr><td align="center" valign="top" width="20%"><a href="styles/flat-and-sticker/sticker-explainer/"><img src="styles/flat-and-sticker/sticker-explainer/thumb.jpg" width="150" alt="Sticker explainer"></a><br><sub><b>Sticker explainer</b></sub></td><td align="center" valign="top" width="20%"><a href="styles/flat-and-sticker/stickman/"><img src="styles/flat-and-sticker/stickman/thumb.jpg" width="150" alt="Stickman"></a><br><sub><b>Stickman</b></sub></td><td align="center" valign="top" width="20%"><a href="styles/flat-and-sticker/tool-reel-host/"><img src="styles/flat-and-sticker/tool-reel-host/thumb.jpg" width="150" alt="Tool reel with a host"></a><br><sub><b>Tool reel with a host</b></sub></td><td align="center" valign="top" width="20%"><a href="styles/flat-and-sticker/variety-captions/"><img src="styles/flat-and-sticker/variety-captions/thumb.jpg" width="150" alt="Variety-show captions"></a><br><sub><b>Variety-show captions</b></sub></td></tr>
 </table>
 
 ### Game & retro eras (11)
@@ -117,7 +117,7 @@ More views: [all storyboards on one page](docs/storyboards.md), [gallery with vi
 
 - **Every picture here comes out of the code here.** No mock-ups, no generated images, no borrowed footage. (One study, the paper collage, uses AI-generated paper pieces and says so.)
 - **showcase** means the rocket story is rendered in this repo and nothing more. **shipped** means the author has also published real videos in that look: three packs. **inferred** means the method was worked out from reference reels: four packs.
-- **The sound is synthesised in code and was checked by meter, not by ear**: loudness and peak level are measured for all 65 videos. There is no voice-over.
+- **The sound is synthesised in code and was checked by meter, not by ear**: loudness and peak level are measured for all 66 videos. There is no voice-over.
 - The two numbers in the story have [sources](story/rocket.js). Curves in the chart styles are a simplified ascent, not a flight log.
 - What was wrong before and what changed, format by format: [docs/audit.md](docs/audit.md).
 
@@ -129,7 +129,7 @@ More views: [all storyboards on one page](docs/storyboards.md), [gallery with vi
 | [Choose a style](docs/choose-a-style.md) | you have a topic and no look |
 | [Make a video](docs/make-a-video.md) | you want to build one, by hand or with an agent |
 | [Install for agents](docs/install-agents.md) | Claude Code, Codex, Cursor and others |
-| [Showcase](showcase/README.md) | how one story became 65 videos, how to compare and re-render them |
+| [Showcase](showcase/README.md) | how one story became 66 videos, how to compare and re-render them |
 | [Architecture](docs/architecture.md) | how the parts fit together |
 | [Reference](docs/reference.md) | fields of `pack.json`, options of `RS.define`, commands and flags |
 | [Rigging](docs/RIGGING.md) | moving a character built from parts |

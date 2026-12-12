@@ -116,6 +116,10 @@ The same six beats in every style. Each strip reads left to right: on the pad, i
 
 <a href="../showcase/rocket/stickman.mp4"><img src="../styles/flat-and-sticker/stickman/storyboard.jpg" alt="Stickman storyboard" width="100%"></a>
 
+**[Tool reel with a host](../styles/flat-and-sticker/tool-reel-host/)**: The roundup as a game show: six tools are six rounds, the progress bar counts them and a robot host reacts to each one. The rocket's whole journey becomes a toolbox: ask, fuel, push, lean, drop, fall.
+
+<a href="../showcase/rocket/tool-reel-host.mp4"><img src="../styles/flat-and-sticker/tool-reel-host/storyboard.jpg" alt="Tool reel with a host storyboard" width="100%"></a>
+
 **[Variety-show captions](../styles/flat-and-sticker/variety-captions/)**: A Japanese variety show editor cuts a space documentary. The subtitle is the loudest thing on screen and it is always on the side of the rocket.
 
 <a href="../showcase/rocket/variety-captions.mp4"><img src="../styles/flat-and-sticker/variety-captions/storyboard.jpg" alt="Variety-show captions storyboard" width="100%"></a>

@@ -1,6 +1,6 @@
 # Template: your own video
 
-A small working video (three beats, 13.5 seconds) that uses the same runtime as the 65 examples. Replace it piece by piece.
+A small working video (three beats, 13.5 seconds) that uses the same runtime as the 66 examples. Replace it piece by piece.
 
 ```bash
 # look first: one still per scene

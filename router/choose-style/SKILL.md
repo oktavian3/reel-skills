@@ -25,8 +25,8 @@ Do not guess a style and start building. Ask, shortlist, show, then build.
 | How a system or process works | `isometric-2-5d`, `process-3d-host`, `miniature-room`, `shape-morph` |
 | A formula, a proof, randomness | `math-manim`, `chalkboard`, `probability-physics` |
 | A story with characters | `cartoon-3d`, `claymation`, `billboard-2-5d`, `stickman`, `cartoon-explainer` |
-| A quick funny explainer | `boil-line`, `sticker-explainer`, `variety-captions`, `stickman` |
-| A list of tools or products | `sticker-explainer`, `ui-launch`, `flat-vector` |
+| A quick funny explainer | `boil-line`, `sticker-explainer`, `tool-reel-host`, `variety-captions`, `stickman` |
+| A list of tools or products | `tool-reel-host`, `sticker-explainer`, `ui-launch`, `flat-vector` |
 | One physical product | `product-spin`, `hero-object-doc`, `glossy-space` |
 | A mystery, an investigation, an accident | `case-file-moody`, `liminal-horror`, `landing-replay` |
 | Nostalgia, games, old tech | `ps1-lowpoly`, `pixel-16bit`, `synthwave-vhs`, `ps2-y2k`, `crt-matrix`, `pixel-diorama` |

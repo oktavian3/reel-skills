@@ -258,5 +258,9 @@
  "pixel-science-3d": {
   "was": "A dark pixelated model over a HUD with invented numbers.",
   "now": "A real 3D model on a turntable at 180 x 320 in 16 colours, one instrument per step, a subtitle that types itself."
+ },
+ "tool-reel-host": {
+  "was": "A rocket on a plain background with a caption and nothing to tell the six ideas apart.",
+  "now": "Six numbered tool cards on six colour fields with a progress bar on top, karaoke captions and a robot host who hops and reacts at every card."
  }
 }
