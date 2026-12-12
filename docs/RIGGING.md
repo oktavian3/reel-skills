@@ -4,6 +4,8 @@ How to give a character a body that moves on a timeline, with no animation softw
 
 ![Bolt rig sheet](../kits/mascot-puppet/preview.png)
 
+Open [example.html](../kits/mascot-puppet/example.html) in a browser to see it live, or render it again with `node scripts/render-video.mjs kits/mascot-puppet/example.html --stills 0 --png --stills-dir out/puppet`.
+
 ## Pick a rig
 
 | | A. 2D layered puppet | B. 3D in Blender, exported to GLB | C. Procedural 3D in Three.js |

@@ -37,4 +37,6 @@ poses.forEach(([name, p], i) => {
   c.save(); c.beginPath(); c.rect(x - 90, 1080, 180, 150); c.clip(); c.translate(x, 1160 + 250 * 0.62); c.scale(0.62, 0.62); P.draw(c, { mouth: i, armL: [0, 0], armR: [0, 0] }); c.restore();
   text('mouth ' + i + ': ' + n, x, 1262, 20, '#667', 'center', 600);
 });
+// lets scripts/render-video.mjs take the picture
+window.SHOWCASE = { canvas: '#c' }; window.renderAt = () => {}; window.__ready = true;
 </script>

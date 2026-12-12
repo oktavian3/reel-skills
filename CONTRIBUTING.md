@@ -1,43 +1,47 @@
 # Contributing
 
-Thank you. The most useful contributions, in order: a real video made with a pack (and what you learned), a fix to a pack's pitfalls, a new style, a kit.
+Thank you. Most useful, in this order: a real video made with a pack and what you learned from it, a fix to a pack, a new style, a fix to the tools.
 
 ## Ground rules
-- **Original work only.** No real people, no real brands or logos, no assets from games or films, no copied code from repos without a compatible licence.
-- **Characters are dummies or yours.** Do not add someone else's character.
-- **Honest labels.** A pack is `tested` only if you shipped a real video in that look. Say so in the pull request and link it. Otherwise it is a `recipe`.
-- **Facts.** Chart frames use sample data; say so in the pack.
+
+- **Original work only.** No real people, brands or logos, no assets from games or films, no code from repos without a compatible licence.
+- **Characters are dummies or yours.**
+- **Honest labels.** `authorTested` is true only for a look someone has published a real video in; link it in the pull request. `inferred` is true when the method is a guess from watching.
+- **Facts need a source and a date.**
+- **Plain commit messages.** No generated trailers or bot attribution; credit goes to the people who did the work.
+
+## Improve a style
+
+1. Edit `story.js` (picture and sound) or `pack.json` (text). Never edit the pack's `README.md` or `SKILL.md`; they are generated.
+2. Look at it before anything else:
+   ```bash
+   node scripts/render-story.mjs cut-paper --sheet out/look.jpg
+   ```
+   Open the sheet at full size. Is the subject clear in every scene? Does a caption cover it? Does the first frame look finished?
+3. Render and check:
+   ```bash
+   node scripts/render-story.mjs cut-paper --stills --video
+   node scripts/check-videos.mjs cut-paper
+   npm run build && npm run validate && npm test
+   ```
 
 ## Add a style
 
-1. Pick an id in lowercase with dashes, a family folder under `styles/`, and copy a similar pack as a start.
-2. Write `frame.js`. It must draw **the rocket subject** (so styles stay comparable) using `FB` helpers from `kit/frame-kit.js`. Keep it readable; it is the recipe.
-3. Render it and look at the result at full size:
-   ```bash
-   node scripts/render-frames.mjs my-style
-   ```
-   A script error does not fail the render; it is drawn as red text on the image, so always look.
-4. Add an entry to `catalog/part1.mjs` or `part2.mjs`: tagline, when to use, when to skip, stack, motion, 3 to 5 look rules, pitfalls, sources, cost.
-5. Generate and check:
-   ```bash
-   node scripts/build-packs.mjs
-   node scripts/build-gallery.mjs
-   node scripts/validate.mjs
-   node tests/word-captions.test.mjs && node tests/puppet.test.mjs
-   ```
-6. Open a pull request with the preview image in the description.
+1. Make `styles/<family>/<id>/` with a `pack.json` and a `story.js`. Copy them from the pack that is closest, then replace everything. The fields are described in [docs/reference.md](docs/reference.md).
+2. Start with the **concept**: what can this style do that no other pack can? Two packs may not share one. If the answer is "the same scenes in other colours", it is not a new style.
+3. Write the six scenes (shot, action, camera) before you draw them. The script, the timing and the things that must be on screen come from [story/rocket.js](story/rocket.js) and stay as they are.
+4. Draw, look, fix, as above.
+5. Add a line to [catalog/audit.json](catalog/audit.json) (`was`: "new", `now`: what it is) and the id to a row in [router/choose-style/SKILL.md](router/choose-style/SKILL.md).
+6. `npm run build`, `npm run images`, `npm run validate`, `npm test`. Put the storyboard in the pull request.
 
-## Fix or extend a pack
-Edit the entry in `catalog/`, not the generated `README.md`, `SKILL.md` or `meta.yml` in the pack (they are overwritten by `build-packs`). `frame.js` is hand-written and safe to edit.
+A pack that lists the same colours it does not use, or says "smooth animation", fails `npm run validate` on purpose.
 
-## Add to the failure log
-Add one line to `core/failure-log/SKILL.md`: symptom, cause, fix.
+## Other places
 
-## Add a kit
-Kits live in `kits/<name>/` with an `example.html` (rendered to `preview.png`), tests under `tests/`, and a section in `docs/kits.md`. Use a dummy character.
-
-## Commits
-Plain, descriptive messages. No generated trailers or bot attribution; credit goes to the people who did the work.
+- **Failure log:** one line in `core/failure-log/SKILL.md`: symptom, cause, fix.
+- **The brief** (`story/rocket.js`) changes all 65 videos. Open an issue first.
+- **The kit:** anything you change in `kit/` can change every style. Render a contact sheet of all packs before and after.
 
 ## Code style
-Plain JavaScript, no build step, no runtime dependencies for scripts. Keep `frame.js` files short enough to read in a minute.
+
+Plain modern JavaScript, no packages, no build step. Read [docs/architecture.md](docs/architecture.md) first. A picture depends only on the clock it is given: no `Math.random()`, no `Date`. The validator checks this in packs.

@@ -21,7 +21,7 @@ A tiny recurring character in one corner. It carries personality so the main fra
 | Enter / exit | Slide 40 px with an ease-out over 10 frames; never pop. |
 
 ## Rules
-- The character is original. For a dummy to start from, see `docs/RIGGING.md` and `kits/mascot-puppet`.
+- The character is original. For a dummy to start from, see `docs/RIGGING.md` and `kits/mascot-puppet` in the reel-skills repo.
 - All motion is a function of timeline `t`. Mouth shape per frame comes from timing data, never from live audio.
 - Check there is never more than one mouth visible in a frame.
 - Do not let the host look at the camera for more than 2 s; glance at the content instead.

@@ -1,0 +1,95 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>showcase: voxel hens (pack: minecraft)</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block;width:720px;height:1280px}</style>
+<canvas id="c" width="720" height="1280"></canvas>
+<script src="../../kit/vendor/three.min.js"></script>
+<script src="../anim.js"></script>
+<script>
+// Look reference (the demo GIFs of github.com/fahniazz/claude-shorts-skills, engines/minecraft): a first-person view in a bright voxel meadow, a hearts
+// HUD, floating name tags, cubic mobs with acting, a dark first-person arm, pixel clouds, then a pull-back to a third-person shot with a count badge.
+// That engine needs textures from the user's own game jar. This page uses NO Minecraft assets: every texture is a 16x16 canvas painted here, the mobs
+// are our own cube hens, the player is a generic blocky dummy. Story: one hen becomes 64 and they all follow the player.
+window.onerror = (m) => { window.__error = m; };
+const T = THREE, { clamp, lerp, E, K, rng, noise } = AN;
+const W = 720, H = 1280, DURATION = 12.5, main = document.getElementById('c'), mctx = main.getContext('2d');
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const R = rng(21);
+const FONT = '"Arial Black","Segoe UI Black",sans-serif';
+const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H, false); renderer.setPixelRatio(1);
+const scene = new T.Scene(), cam = new T.PerspectiveCamera(70, W / H, 0.05, 400); scene.add(cam);
+scene.background = (() => { const c = mk(4, 256), x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, '#5f9df0'); g.addColorStop(0.7, '#a9d2ff'); g.addColorStop(1, '#dcefff'); x.fillStyle = g; x.fillRect(0, 0, 4, 256); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; })();
+scene.fog = new T.Fog('#cfe6ff', 40, 150);
+scene.add(new T.HemisphereLight('#ffffff', '#7aa35a', 1.15)); const sun = new T.DirectionalLight('#fff4d6', 1.6); sun.position.set(-20, 40, 15); scene.add(sun);
+// ---- 16x16 painted textures, nearest filtered
+function pix(fn, rep) { const c = mk(16, 16), x = c.getContext('2d'); for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { x.fillStyle = fn(i, j); x.fillRect(i, j, 1, 1); } const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.magFilter = T.NearestFilter; t.minFilter = T.NearestMipmapLinearFilter; t.wrapS = t.wrapT = T.RepeatWrapping; if (rep) t.repeat.set(rep, rep); return t; }
+const shade = (base, v) => { const n = parseInt(base.slice(1), 16), f = 1 + v; const r = Math.max(0, Math.min(255, ((n >> 16) & 255) * f)) | 0, g = Math.max(0, Math.min(255, ((n >> 8) & 255) * f)) | 0, b = Math.max(0, Math.min(255, (n & 255) * f)) | 0; return `rgb(${r},${g},${b})`; };
+const grassT = pix(() => shade(R() < 0.18 ? '#5a9a3a' : '#6fb646', (R() - 0.5) * 0.28), 260);
+const leafT = pix(() => (R() < 0.3 ? '#1f5d22' : shade('#2f7f2e', (R() - 0.5) * 0.3)), 1), logT = pix((i) => shade('#6b4a2a', ((i % 4 === 0 ? -0.18 : 0) + (R() - 0.5) * 0.12)), 1), cloudT = pix(() => shade('#ffffff', -R() * 0.06), 1);
+const ground = new T.Mesh(new T.PlaneGeometry(260, 260), new T.MeshLambertMaterial({ map: grassT })); ground.rotation.x = -Math.PI / 2; scene.add(ground);
+const box = (w, h, d, col, x = 0, y = 0, z = 0, p, tex) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshLambertMaterial(tex ? { map: tex } : { color: col })); m.position.set(x, y, z); if (p) p.add(m); return m; };
+for (let i = 0; i < 26; i++) { const a = R() * 6.283, r = 26 + R() * 50, g = new T.Group(); g.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); const h = 4 + Math.floor(R() * 3); box(1, h, 1, null, 0, h / 2, 0, g, logT); box(5, 2, 5, null, 0, h + 0.5, 0, g, leafT); box(3, 2, 3, null, 0, h + 2, 0, g, leafT); box(1, 1, 1, null, 0, h + 3.5, 0, g, leafT); scene.add(g); }
+for (let i = 0; i < 90; i++) { const a = R() * 6.283, r = 4 + R() * 26, c = R() < 0.5 ? '#ffd21f' : '#e8433a', g = new T.Group(); g.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); box(0.08, 0.35, 0.08, '#3f8a2c', 0, 0.17, 0, g); box(0.22, 0.22, 0.22, c, 0, 0.42, 0, g); scene.add(g); }
+for (let i = 0; i < 150; i++) { const a = R() * 6.283, r = 3 + R() * 30, g = new T.Group(); g.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); for (let k = 0; k < 3; k++) box(0.07, 0.4 + R() * 0.3, 0.07, '#4f9a35', (k - 1) * 0.12, 0.25, (R() - 0.5) * 0.1, g); scene.add(g); }
+const clouds = []; for (let i = 0; i < 14; i++) { const w = 12 + R() * 14, d = 7 + R() * 6, m = box(w, 1.6, d, null, (R() - 0.5) * 240, 52 + R() * 8, (R() - 0.5) * 240, scene, cloudT); m.material = new T.MeshBasicMaterial({ map: cloudT, transparent: true, opacity: 0.92, fog: false }); m.userData.x0 = m.position.x; clouds.push(m); }
+// ---- our own cube hens
+const hens = [];
+function makeHen() { const g = new T.Group(), body = new T.Group(); g.add(body); const white = '#f4f4f1', shd = '#dcdcd6';
+  box(0.5, 0.42, 0.7, white, 0, 0.5, 0, body); box(0.3, 0.3, 0.3, white, 0, 0.82, 0.38, body); box(0.14, 0.08, 0.14, '#f2a724', 0, 0.8, 0.57, body); box(0.08, 0.14, 0.06, '#d9332b', 0, 0.68, 0.56, body);
+  box(0.05, 0.05, 0.03, '#111', -0.1, 0.88, 0.54, body); box(0.05, 0.05, 0.03, '#111', 0.1, 0.88, 0.54, body); box(0.1, 0.12, 0.1, '#d9332b', 0, 1.0, 0.4, body); box(0.2, 0.18, 0.16, white, 0, 0.62, -0.4, body);
+  const wl = new T.Group(), wr = new T.Group(); wl.position.set(-0.28, 0.58, 0); wr.position.set(0.28, 0.58, 0); box(0.06, 0.26, 0.4, shd, -0.03, -0.08, 0, wl); box(0.06, 0.26, 0.4, shd, 0.03, -0.08, 0, wr); body.add(wl, wr);
+  const ll = new T.Group(), lr = new T.Group(); ll.position.set(-0.12, 0.3, 0.02); lr.position.set(0.12, 0.3, 0.02); box(0.06, 0.3, 0.06, '#f2a724', 0, -0.15, 0, ll); box(0.06, 0.3, 0.06, '#f2a724', 0, -0.15, 0, lr); box(0.14, 0.04, 0.14, '#f2a724', 0, -0.3, 0.04, ll); box(0.14, 0.04, 0.14, '#f2a724', 0, -0.3, 0.04, lr); g.add(ll, lr);
+  scene.add(g); return { g, body, wl, wr, ll, lr }; }
+const SCHED = [[0, 1], [3.45, 2], [3.9, 4], [4.3, 8], [4.75, 16], [5.3, 32], [6.1, 64]];   // [time, total hens]
+const countAt = (t) => { let n = 0; for (const [a, c] of SCHED) if (t >= a) n = c; return n; };
+const spawnT = []; { let have = 0; for (const [a, c] of SCHED) { for (let i = have; i < c; i++) spawnT.push(a + (i - have) * 0.025); have = c; } }
+for (let i = 0; i < 64; i++) { const h = makeHen(), ang = i === 0 ? 0 : (i * 2.39996) % 6.2832, ring = i === 0 ? 3.2 : 2.6 + Math.sqrt((i + 1) / 64) * 4.6, sa = ang + (R() - 0.5) * 0.5;
+  h.p1 = [Math.sin(ang) * ring, Math.cos(ang) * ring]; h.p0 = i === 0 ? [h.p1[0] + 0, h.p1[1] + 6] : [Math.sin(sa) * 15, Math.cos(sa) * 15]; h.t0 = spawnT[i]; h.run = i === 0 ? 2.2 : 1.1 + R() * 0.5; h.ph = R() * 6; hens.push(h); }
+const puffs = []; for (let i = 0; i < 64 * 4; i++) { const m = box(0.3, 0.3, 0.3, '#ffffff', 0, 0, 0, scene); m.material = new T.MeshBasicMaterial({ color: '#ffffff', transparent: true }); m.visible = false; puffs.push(m); }
+// ---- the player: a generic blocky dummy (own proportions, no game skin)
+const dummy = new T.Group(); box(0.6, 0.9, 0.3, '#1b2238', 0, 1.0, 0, dummy); box(0.55, 0.55, 0.55, '#e6b88f', 0, 1.72, 0, dummy); box(0.58, 0.2, 0.58, '#4a2f1b', 0, 2.0, -0.02, dummy); box(0.58, 0.3, 0.1, '#4a2f1b', 0, 1.75, -0.24, dummy);
+for (const sx of [-1, 1]) { box(0.22, 0.85, 0.24, '#1b2238', sx * 0.42, 1.0, 0, dummy); box(0.24, 0.8, 0.26, '#2a2f45', sx * 0.15, 0.4, 0, dummy); } box(0.07, 0.07, 0.03, '#222', -0.13, 1.76, 0.28, dummy); box(0.07, 0.07, 0.03, '#222', 0.13, 1.76, 0.28, dummy); scene.add(dummy);
+// ---- the first-person arm
+const arm = new T.Group(); cam.add(arm); box(0.34, 0.34, 1.2, '#161c33', 0, 0, -0.6, arm); box(0.35, 0.35, 0.28, '#e6b88f', 0, 0, -1.28, arm); arm.position.set(0.55, -0.55, -0.45);
+
+function placeHens(t) { hens.forEach((h, i) => { const u = t - h.t0; h.g.visible = u >= 0; if (u < 0) return; const k = E.out3(clamp(u / h.run)), moving = u < h.run && k < 0.995; const wob = (t * 0.6 + h.ph);
+    const x = lerp(h.p0[0], h.p1[0], k) + (moving ? 0 : Math.sin(wob) * 0.25), z = lerp(h.p0[1], h.p1[1], k) + (moving ? 0 : Math.cos(wob * 0.8) * 0.25);
+    h.g.position.set(x, 0, z); const dx = h.p1[0] - h.p0[0], dz = h.p1[1] - h.p0[1]; h.g.rotation.y = moving ? Math.atan2(dx, dz) : Math.atan2(-x, -z) + Math.sin(wob * 1.7) * 0.5;
+    const sw = Math.sin(t * (moving ? 26 : 3) + h.ph), amp = moving ? 0.9 : 0.12; h.ll.rotation.x = sw * amp; h.lr.rotation.x = -sw * amp; h.wl.rotation.z = moving ? 0.9 + sw * 0.6 : 0.05; h.wr.rotation.z = moving ? -0.9 - sw * 0.6 : -0.05; h.body.position.y = moving ? Math.abs(sw) * 0.1 : 0; h.body.rotation.x = !moving && Math.sin(t * 2.2 + h.ph) > 0.92 ? 0.5 : 0; });
+  puffs.forEach((m, j) => { const h = hens[j >> 2], u = t - h.t0; if (u < 0 || u > 0.55 || !h.g.visible) { m.visible = false; return; } const a = (j & 3) * 1.57 + h.ph, r = u * 2.2; m.visible = true; m.position.set(h.p0[0] + Math.cos(a) * r, 0.3 + u * 1.5, h.p0[1] + Math.sin(a) * r); m.scale.setScalar(1 - u / 0.55 + 0.2); m.material.opacity = 1 - u / 0.55; }); }
+
+const WORDS = [['this', 0.2], ['is', 0.5], ['one', 0.75], ['chicken', 1.1], ['then', 2.5], ['it', 2.85], ['became', 3.0], ['two', 3.45], ['four', 3.9], ['eight', 4.3], ['sixteen', 4.75], ['sixty', 5.65], ['four', 6.1], ['now', 7.5], ['they', 7.85], ['follow', 8.2], ['me', 8.65], ['everywhere', 9.0]];
+function setCam(t) {
+  const fp = t < 7.2;
+  arm.visible = fp; dummy.visible = !fp;
+  if (fp) { const yaw = K(t, [[0, 3.14159], [2.4, 3.14159 - 0.1], [7.2, 3.14159 - 1.25, 'inOut']]), bob = Math.sin(t * 1.6) * 0.012; cam.position.set(0, 1.62 + bob, 0); cam.rotation.set(-0.07 + noise(t * 0.8, 2) * 0.01, yaw, 0, 'YXZ'); cam.fov = 70;
+    const sw = t > 6.1 && t < 6.5 ? Math.sin((t - 6.1) * 12) * 0.35 : Math.sin(t * 1.6) * 0.03; arm.rotation.set(0.1 + sw, 0.12, 0); }
+  else { const u = t - 7.2, a = K(t, [[7.2, 0.5], [12.5, 3.6]]), r = K(t, [[7.2, 6.5], [12.5, 11]]), h = K(t, [[7.2, 2.2], [9.4, 4.5], [12.5, 15]]); cam.position.set(Math.sin(a) * r, h, Math.cos(a) * r); cam.lookAt(0, 1.2, 0); cam.fov = K(t, [[7.2, 62], [12.5, 56]]); dummy.rotation.y = Math.sin(t * 1.1) * 0.5 + 0.4; }
+  cam.updateProjectionMatrix();
+}
+const heartPat = ['.XX...XX.', 'XRRX.XRRX', 'XRWRXRRRX', 'XRRRRRRRX', '.XRRRRRX.', '..XRRRX..', '...XRX...', '....X....'];
+function hud(t) { const s = 5, x0 = 24, y0 = 26; for (let i = 0; i < 10; i++) for (let j = 0; j < heartPat.length; j++) for (let k = 0; k < 9; k++) { const c = heartPat[j][k]; if (c === '.') continue; mctx.fillStyle = c === 'X' ? '#2a0606' : c === 'W' ? '#ffb3b3' : '#e32121'; mctx.fillRect(x0 + i * 50 + k * s, y0 + j * s, s, s); }
+  const n = countAt(t); if (n > 1 || t > 0) { const pop = 1 + 0.3 * Math.max(0, 1 - (t - (SCHED.filter((s) => s[0] <= t).pop()[0])) * 4); const lab = '×' + n; mctx.save(); mctx.translate(W / 2, 172); mctx.scale(pop, pop); mctx.font = `900 84px ${FONT}`; mctx.textAlign = 'center'; mctx.textBaseline = 'middle'; mctx.lineJoin = 'round'; mctx.lineWidth = 16; mctx.strokeStyle = '#1b1b1b'; mctx.strokeText(lab, 0, 0); mctx.fillStyle = n >= 64 ? '#ffe14a' : '#ffffff'; mctx.fillText(lab, 0, 0); mctx.restore(); } }
+function caption(t) { let w = null; for (let i = 0; i < WORDS.length; i++) { const nx = i + 1 < WORDS.length ? WORDS[i + 1][1] : 99; if (t >= WORDS[i][1] && t < Math.min(nx, WORDS[i][1] + 0.7)) { w = WORDS[i]; break; } } if (!w) return; const u = clamp((t - w[1]) / 0.1), sc = 0.85 + 0.2 * E.back(u) - 0.05 * u;
+  mctx.save(); mctx.translate(W / 2, H * 0.74); mctx.scale(sc, sc); mctx.font = `900 92px ${FONT}`; mctx.textAlign = 'center'; mctx.textBaseline = 'middle'; mctx.lineJoin = 'round'; mctx.lineWidth = 20; mctx.strokeStyle = '#111'; mctx.strokeText(w[0], 0, 0); mctx.fillStyle = '#fff'; mctx.fillText(w[0], 0, 0); mctx.restore(); }
+window.renderAt = (t) => {
+  placeHens(t); clouds.forEach((m) => { m.position.x = m.userData.x0 + t * 0.8; }); setCam(t); dummy.position.set(0, 0, 0);
+  renderer.render(scene, cam); mctx.setTransform(1, 0, 0, 1, 0, 0); mctx.imageSmoothingEnabled = false; mctx.drawImage(renderer.domElement, 0, 0, W, H);
+  const vg = mctx.createRadialGradient(W / 2, H / 2, H * 0.32, W / 2, H / 2, H * 0.8); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.3)'); mctx.fillStyle = vg; mctx.fillRect(0, 0, W, H);
+  hud(t); caption(t);
+  if (t < 0.3) { mctx.fillStyle = `rgba(0,0,0,${1 - t / 0.3})`; mctx.fillRect(0, 0, W, H); }
+  if (t > 7.1 && t < 7.3) { mctx.fillStyle = `rgba(255,255,255,${1 - Math.abs(t - 7.2) / 0.1})`; mctx.fillRect(0, 0, W, H); }
+  if (t > 12.1) { mctx.fillStyle = `rgba(0,0,0,${(t - 12.1) / 0.4})`; mctx.fillRect(0, 0, W, H); }
+};
+const cues = [], C = (c) => cues.push(c);
+C({ k: 'music', from: 0, to: DURATION, style: 'chip', bpm: 128, root: 55, vol: 0.28 });
+C({ t: 0, k: 'whoosh', dur: 2.4, up: false, vol: 0.18 });
+hens.forEach((h, i) => { C({ t: h.t0, k: 'pop', vol: 0.22 }); C({ t: h.t0 + 0.08, k: 'blip', f: 520 + (i % 5) * 60, dur: 0.07, wave: 'square', vol: i < 4 ? 0.4 : 0.14, pan: Math.sin(i * 2.1) * 0.8 }); });
+SCHED.slice(1).forEach(([t, c], i) => C({ t, k: 'coin', vol: 0.45 + i * 0.05 }));
+C({ t: 5.5, k: 'riser', dur: 0.65, vol: 0.4 }); C({ t: 6.1, k: 'boom', size: 0.8, vol: 0.9 }); C({ t: 6.12, k: 'sparkle', vol: 0.5 });
+C({ t: 7.12, k: 'swish', dur: 0.25, up: true, vol: 0.6 }); C({ t: 7.2, k: 'boom', size: 0.4, vol: 0.5 });
+for (let t = 7.6; t < 12; t += 0.55) C({ t, k: 'blip', f: 480 + ((t * 7) % 4) * 70, dur: 0.06, wave: 'square', vol: 0.12, pan: Math.sin(t * 3) });
+C({ t: 12.0, k: 'chime', notes: [72, 76, 79, 84], vol: 0.3 });
+window.SHOWCASE = { duration: DURATION, fps: 30, cues };
+window.__ready = true;
+</script>
