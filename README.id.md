@@ -11,7 +11,7 @@ Ceritanya selalu sama: *bagaimana roket sampai ke orbit?* Landasan, tangki, lepa
 ## Mulai
 
 ```bash
-git clone --depth 1 https://github.com/oktavian3/reel-skills.git && cd reel-skills
+git clone --depth 1 https://github.com/satyaxbt/reel-skills.git && cd reel-skills
 npm run play          # lalu buka http://localhost:4173/
 ```
 

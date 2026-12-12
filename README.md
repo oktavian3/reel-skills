@@ -11,7 +11,7 @@ The story is always the same: *how does a rocket reach orbit?* Pad, tanks, lift-
 ## Start
 
 ```bash
-git clone --depth 1 https://github.com/oktavian3/reel-skills.git && cd reel-skills
+git clone --depth 1 https://github.com/satyaxbt/reel-skills.git && cd reel-skills
 npm run play          # opens nothing by itself: go to http://localhost:4173/
 ```
 
