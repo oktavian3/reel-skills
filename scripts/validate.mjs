@@ -70,7 +70,7 @@ for (const id of named) if (!ids.has(id)) fail('router/choose-style/SKILL.md', `
 for (const [f, text] of Object.entries(pages())) if (!existsSync(join(ROOT, f)) || read(join(ROOT, f)).replace(/\r\n/g, '\n') !== text) fail(f, 'is out of date, run npm run build');
 
 // ---- every text file: links, private names, attribution, leftovers
-const DENY = [/co-authored-by/i, /generated with \[?claude/i, /\bsatya/i, /oktav(?!ian3\/reel-skills)/i, /keluarga[- ]joko/i, /\.env\.local/i, /C:\\\\?Users/i], LEFT = /\b(TODO|FIXME|XXX|lorem ipsum)\b/;
+const DENY = [/co-authored-by/i, /generated with \[?claude/i, /\bsatya(?!xbt\/reel-skills)/i, /oktav/i, /keluarga[- ]joko/i, /\.env\.local/i, /C:\\\\?Users/i], LEFT = /\b(TODO|FIXME|XXX|lorem ipsum)\b/;
 const text = new Set(['.md', '.mjs', '.js', '.json', '.yml', '.html', '.py', '.css']), files = []; const walk = (dir) => { for (const n of readdirSync(dir)) { if (['node_modules', '.git', 'vendor', 'out'].includes(n)) continue; const p = join(dir, n); if (statSync(p).isDirectory()) walk(p); else if (text.has(extname(n))) files.push(p); } }; walk(ROOT);
 let links = 0;
 for (const f of files) {
